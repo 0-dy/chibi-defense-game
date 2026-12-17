@@ -2,11 +2,6 @@ function chibiGirlSvg(c) {
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 96" width="160" height="192">
   <ellipse cx="40" cy="92" rx="20" ry="4" fill="#000" opacity=".25"/>
   <path d="M10 34 Q8 66 18 74 L24 50 Z M70 34 Q72 66 62 74 L56 50 Z" fill="${c.hairDark}"/>
-  <rect x="66" y="22" width="3" height="58" rx="1.5" fill="#8a5a2b" transform="rotate(12 67 50)"/>
-  <g transform="translate(72 18)">
-    <circle r="10" fill="${c.gem}" opacity=".35"/>
-    <path d="M0-7 L2-2 L7-2 L3 1 L5 6 L0 3 L-5 6 L-3 1 L-7-2 L-2-2 Z" fill="${c.gem}" stroke="#fff" stroke-width="1"/>
-  </g>
   <path d="M26 62 L54 62 L60 80 L20 80 Z" fill="${c.skirt}"/>
   <rect x="27" y="50" width="26" height="15" rx="4" fill="${c.top}"/>
   <path d="M27 50 L40 60 L53 50 L53 55 L40 64 L27 55 Z" fill="${c.collar}"/>
@@ -74,6 +69,42 @@ function shotSvg(fill, glow) {
 </svg>`;
 }
 
+
+// 무기는 몸과 따로 그려서 휘두를 수 있게 함 (손잡이 = 아래쪽 80% 지점)
+const WEAPON_SVG = {
+    weapon_apprentice: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 80" width="60" height="160">
+  <rect x="13" y="24" width="4" height="54" rx="2" fill="#a0683a"/>
+  <rect x="12" y="60" width="6" height="10" rx="2" fill="#ff6fa3"/>
+  <circle cx="15" cy="14" r="13" fill="#ffe66b" opacity=".35"/>
+  <path d="M15 2 L18.5 10 L27 10.5 L20.5 16 L22.5 24.5 L15 20 L7.5 24.5 L9.5 16 L3 10.5 L11.5 10 Z" fill="#ffd93b" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M15 20 Q4 22 6 30 M15 20 Q26 22 24 30" fill="none" stroke="#ff6fa3" stroke-width="2"/>
+</svg>`,
+    weapon_ice: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 80" width="60" height="160">
+  <rect x="13" y="22" width="4" height="56" rx="2" fill="#cfe3f0"/>
+  <rect x="12" y="58" width="6" height="12" rx="2" fill="#3a7bd5"/>
+  <circle cx="15" cy="14" r="13" fill="#9be7ff" opacity=".35"/>
+  <path d="M15 0 L20 12 L15 26 L10 12 Z" fill="#c9f3ff" stroke="#fff" stroke-width="1.2"/>
+  <path d="M8 8 L12 16 L8 22 L5 15 Z M22 8 L25 15 L22 22 L18 16 Z" fill="#8fdcff" stroke="#fff" stroke-width="1"/>
+</svg>`,
+    weapon_fire: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 80" width="60" height="160">
+  <rect x="12.5" y="24" width="5" height="54" rx="2.5" fill="#5a2418"/>
+  <rect x="11.5" y="58" width="7" height="12" rx="2" fill="#ffcc00"/>
+  <path d="M8 26 L22 26 L20 20 L10 20 Z" fill="#3b1a12"/>
+  <circle cx="15" cy="13" r="14" fill="#ff7b00" opacity=".35"/>
+  <path d="M15 0 Q24 9 21 16 Q20 22 15 22 Q10 22 9 16 Q6 9 15 0 Z" fill="#ff5a1f"/>
+  <path d="M15 7 Q20 12 18 17 Q17 20 15 20 Q13 20 12 17 Q10 12 15 7 Z" fill="#ffd04d"/>
+</svg>`,
+    weapon_archmage: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 80" width="60" height="160">
+  <rect x="13" y="20" width="4" height="58" rx="2" fill="#f5d76e"/>
+  <rect x="12" y="56" width="6" height="14" rx="2" fill="#3a2a66"/>
+  <path d="M5 22 Q15 30 25 22 Q22 30 15 32 Q8 30 5 22 Z" fill="#f5d76e"/>
+  <circle cx="15" cy="13" r="14" fill="#c86bff" opacity=".35"/>
+  <circle cx="15" cy="13" r="8" fill="#9b3bff" stroke="#f3d1ff" stroke-width="2"/>
+  <circle cx="12" cy="10" r="2.5" fill="#fff" opacity=".8"/>
+  <path d="M2 6 Q6 0 11 2 Q6 3 5 8 Z M28 6 Q24 0 19 2 Q24 3 25 8 Z" fill="#f5d76e"/>
+</svg>`
+};
+
 const TOWER_TYPES = [
     { key: 'apprentice', color: 0xffe066, name: '견습 마법소녀', cost: 100, range: 160, fireRate: 650, damage: 1, shot: 'shot_star',
       desc: '기본', art: { hair: '#5c3d75', hairDark: '#4b3260', eye: '#8f5fd6', top: '#fff', collar: '#23306b', skirt: '#23306b', ribbon: '#e8344e', gem: '#ffd93b',
@@ -128,6 +159,7 @@ function preloadAssets(scene) {
         shot_arcane: shotSvg('#f3d1ff', '#9b3bff')
     };
     for (const t of TOWER_TYPES) art['tower_' + t.key] = chibiGirlSvg(t.art);
+    Object.assign(art, WEAPON_SVG);
     for (const [k, e] of Object.entries(ENEMY_TYPES)) art['enemy_' + k] = zombieSvg(e.art);
 
     for (const [key, svg] of Object.entries(art)) {
