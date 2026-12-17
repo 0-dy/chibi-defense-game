@@ -1,27 +1,5 @@
 name = "chibi-defense-game"
-type = "javascript"
-account_id = ""
-workers_dev = true
-route = ""
-zone_id = ""
 compatibility_date = "2026-12-10"
 
-[env.production]
-name = "chibi-defense-game"
-
-[build]
-cwd = "."
-command = ""
-watch_paths = []
-
-[build.upload]
-format = "modules"
-
-[[build.upload.rules]]
-type = "Text"
-globs = ["**/*.html", "**/*.js", "**/*.css"]
-fallthrough = true
-
-[[build.upload.rules]]
-type = "Data"
-globs = ["**/*"]
+[assets]
+directory = "."
