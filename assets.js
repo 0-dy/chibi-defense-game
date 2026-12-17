@@ -75,16 +75,16 @@ function shotSvg(fill, glow) {
 }
 
 const TOWER_TYPES = [
-    { key: 'apprentice', name: '견습 마법소녀', cost: 100, range: 160, fireRate: 650, damage: 1, shot: 'shot_star',
+    { key: 'apprentice', color: 0xffe066, name: '견습 마법소녀', cost: 100, range: 160, fireRate: 650, damage: 1, shot: 'shot_star',
       desc: '기본', art: { hair: '#5c3d75', hairDark: '#4b3260', eye: '#8f5fd6', top: '#fff', collar: '#23306b', skirt: '#23306b', ribbon: '#e8344e', gem: '#ffd93b',
         extra: '<path d="M47 16 L55 10 L55 22 Z M63 16 L55 10 L55 22 Z" fill="#ff6fa3"/>' } },
-    { key: 'ice', name: '빙결 마법소녀', cost: 175, range: 175, fireRate: 800, damage: 1, slow: 0.45, shot: 'shot_ice',
+    { key: 'ice', color: 0x7fd8ff, name: '빙결 마법소녀', cost: 175, range: 175, fireRate: 800, damage: 1, slow: 0.45, shot: 'shot_ice',
       desc: '감속', art: { hair: '#bfe6ff', hairDark: '#8cc8ee', eye: '#2f8fd6', top: '#eaf6ff', collar: '#3a7bd5', skirt: '#3a7bd5', ribbon: '#7fd3ff', gem: '#9be7ff',
         extra: '<path d="M30 12 L34 4 L38 12 L42 4 L46 12 L50 4 L54 12" fill="#e0f7ff" stroke="#7fc6e8" stroke-width="1"/>' } },
-    { key: 'fire', name: '화염 마법소녀', cost: 250, range: 150, fireRate: 1000, damage: 3, splash: 75, shot: 'shot_fire',
+    { key: 'fire', color: 0xff7a1a, name: '화염 마법소녀', cost: 250, range: 150, fireRate: 1000, damage: 3, splash: 75, shot: 'shot_fire',
       desc: '광역', art: { hair: '#ff5a3c', hairDark: '#c93a22', eye: '#ffb02e', top: '#fff3e6', collar: '#b3261e', skirt: '#b3261e', ribbon: '#ffcc00', gem: '#ff7b00',
         extra: '<path d="M54 10 Q64 8 66 18 Q60 14 56 18 Z" fill="#c93a22"/><circle cx="60" cy="14" r="3" fill="#ffcc00"/>' } },
-    { key: 'archmage', name: '대마법사', cost: 400, range: 230, fireRate: 380, damage: 3, shot: 'shot_arcane',
+    { key: 'archmage', color: 0xc86bff, name: '대마법사', cost: 400, range: 230, fireRate: 380, damage: 3, shot: 'shot_arcane',
       desc: '최강', art: { hair: '#f5d76e', hairDark: '#d9b443', eye: '#2bc48a', top: '#2b1f4a', collar: '#f5d76e', skirt: '#2b1f4a', ribbon: '#f5d76e', gem: '#c86bff',
         extra: '<path d="M22 16 L40 -6 L58 16 Z" fill="#3a2a66" stroke="#f5d76e" stroke-width="1.5"/><ellipse cx="40" cy="16" rx="22" ry="4" fill="#3a2a66"/><circle cx="40" cy="4" r="2.5" fill="#f5d76e"/>' } }
 ];
@@ -136,33 +136,148 @@ function preloadAssets(scene) {
     }
 }
 
-function drawBackground(scene) {
-    const g = scene.add.graphics().setDepth(0);
-    g.fillStyle(0x86c96a, 1).fillRect(0, 0, 1200, 600);
-    const rnd = new Phaser.Math.RandomDataGenerator(['school']);
-    for (let i = 0; i < 260; i++) {
-        g.fillStyle(rnd.pick([0x7bbd5f, 0x93d477, 0x74b458]), 1);
-        g.fillCircle(rnd.between(0, 1200), rnd.between(60, 600), rnd.between(3, 9));
-    }
-    for (let i = 0; i < 40; i++) {
-        const x = rnd.between(0, 1200), y = rnd.between(70, 520);
-        g.fillStyle(rnd.pick([0xffffff, 0xffe066, 0xff9ecb]), 1);
-        g.fillCircle(x, y, 3);
-        g.fillStyle(0xffcf33, 1).fillCircle(x, y, 1.2);
-    }
+function canvasTexture(scene, key, w, h, draw) {
+    if (scene.textures.exists(key)) return;
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    draw(c.getContext('2d'), w, h);
+    scene.textures.addCanvas(key, c);
 }
 
-function drawPath(scene, path) {
-    const g = scene.add.graphics().setDepth(1);
-    g.lineStyle(72, 0x9c7b52, 1);
-    path.draw(g);
-    g.lineStyle(60, 0xd9b98a, 1);
-    path.draw(g);
-    const p = new Phaser.Math.Vector2();
-    const rnd = new Phaser.Math.RandomDataGenerator(['path']);
-    for (let t = 0; t < 1; t += 0.008) {
-        path.getPoint(t, p);
-        g.fillStyle(0xc4a272, 1);
-        g.fillCircle(p.x + rnd.between(-22, 22), p.y + rnd.between(-22, 22), rnd.between(2, 4));
-    }
+function makeFxTextures(scene) {
+    canvasTexture(scene, 'spark', 32, 32, (ctx) => {
+        const g = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+        g.addColorStop(0, 'rgba(255,255,255,1)');
+        g.addColorStop(0.35, 'rgba(255,255,255,0.8)');
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 32, 32);
+    });
+    canvasTexture(scene, 'petal', 16, 12, (ctx) => {
+        ctx.fillStyle = '#ffc1dc';
+        ctx.beginPath(); ctx.ellipse(8, 6, 7, 4, 0.4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ff9ec7';
+        ctx.beginPath(); ctx.ellipse(10, 6, 3, 2, 0.4, 0, Math.PI * 2); ctx.fill();
+    });
+    canvasTexture(scene, 'ring', 128, 128, (ctx) => {
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(64, 64, 58, 0, Math.PI * 2); ctx.stroke();
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(64, 64, 46, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath();
+        for (let i = 0; i <= 5; i++) {
+            const a = -Math.PI / 2 + i * (Math.PI * 4 / 5);
+            const x = 64 + Math.cos(a) * 46, y = 64 + Math.sin(a) * 46;
+            i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+        }
+        ctx.stroke();
+        for (let i = 0; i < 12; i++) {
+            const a = i * Math.PI / 6;
+            ctx.fillStyle = '#fff';
+            ctx.beginPath(); ctx.arc(64 + Math.cos(a) * 52, 64 + Math.sin(a) * 52, 2.5, 0, Math.PI * 2); ctx.fill();
+        }
+    });
+}
+
+// 배경을 한 장의 이미지로 미리 그려 둠 (매 프레임 다시 그리지 않아서 가벼움)
+function bakeBackground(scene, points) {
+    canvasTexture(scene, 'bg', 1200, 600, (ctx) => {
+        let seed = 7;
+        const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        const between = (a, b) => a + rnd() * (b - a);
+
+        const grass = ctx.createLinearGradient(0, 60, 0, 600);
+        grass.addColorStop(0, '#9edb7c');
+        grass.addColorStop(1, '#6fb556');
+        ctx.fillStyle = grass; ctx.fillRect(0, 0, 1200, 600);
+
+        for (let i = 0; i < 12; i++) {
+            ctx.fillStyle = i % 2 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.03)';
+            ctx.fillRect(i * 100, 0, 100, 600);
+        }
+        for (let i = 0; i < 700; i++) {
+            const x = between(0, 1200), y = between(60, 600);
+            ctx.strokeStyle = rnd() < 0.5 ? 'rgba(70,140,60,0.5)' : 'rgba(180,235,140,0.5)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + between(-2, 2), y - between(4, 8)); ctx.stroke();
+        }
+
+        // 울타리
+        ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.fillRect(0, 94, 1040, 4);
+        for (let x = 10; x < 1040; x += 28) {
+            ctx.fillStyle = '#fdfaf2'; ctx.fillRect(x, 68, 8, 26);
+            ctx.beginPath(); ctx.moveTo(x, 68); ctx.lineTo(x + 4, 62); ctx.lineTo(x + 8, 68); ctx.fill();
+        }
+        ctx.fillStyle = '#efe6d2'; ctx.fillRect(0, 74, 1040, 5); ctx.fillRect(0, 86, 1040, 5);
+
+        // 길
+        const stroke = (w, color) => {
+            ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
+            ctx.beginPath(); points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
+        };
+        ctx.save(); ctx.translate(0, 5); stroke(76, 'rgba(0,0,0,0.15)'); ctx.restore();
+        stroke(76, '#9a7448');
+        stroke(64, '#e3c796');
+        stroke(40, '#ead3a8');
+        for (let i = 1; i < points.length; i++) {
+            const [x1, y1] = points[i - 1], [x2, y2] = points[i];
+            const len = Math.hypot(x2 - x1, y2 - y1);
+            for (let d = 0; d < len; d += 9) {
+                const t = d / len;
+                ctx.fillStyle = rnd() < 0.5 ? '#cfae7c' : '#f3e2c2';
+                ctx.beginPath();
+                ctx.arc(x1 + (x2 - x1) * t + between(-24, 24), y1 + (y2 - y1) * t + between(-24, 24), between(1.5, 3.5), 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        const tree = (x, y, s) => {
+            ctx.fillStyle = 'rgba(0,0,0,0.18)';
+            ctx.beginPath(); ctx.ellipse(x, y + 4, 34 * s, 10 * s, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#7a5032'; ctx.fillRect(x - 5 * s, y - 34 * s, 10 * s, 36 * s);
+            const blobs = [[0, -60, 26], [-22, -48, 20], [22, -48, 20], [-12, -72, 18], [14, -72, 18], [0, -40, 18]];
+            for (const [dx, dy, r] of blobs) {
+                ctx.fillStyle = '#f59ac0';
+                ctx.beginPath(); ctx.arc(x + dx * s, y + dy * s, r * s, 0, Math.PI * 2); ctx.fill();
+            }
+            for (const [dx, dy, r] of blobs) {
+                ctx.fillStyle = '#ffc6de';
+                ctx.beginPath(); ctx.arc(x + (dx - 4) * s, y + (dy - 5) * s, r * 0.6 * s, 0, Math.PI * 2); ctx.fill();
+            }
+            for (let i = 0; i < 10; i++) {
+                ctx.fillStyle = '#fff0f6';
+                ctx.beginPath(); ctx.arc(x + between(-34, 34) * s, y + between(-86, -36) * s, 2 * s, 0, Math.PI * 2); ctx.fill();
+            }
+        };
+        const bench = (x, y) => {
+            ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.fillRect(x - 30, y + 10, 64, 6);
+            ctx.fillStyle = '#5b3d26'; ctx.fillRect(x - 26, y, 4, 14); ctx.fillRect(x + 22, y, 4, 14);
+            ctx.fillStyle = '#b0773f'; ctx.fillRect(x - 32, y - 4, 64, 7); ctx.fillRect(x - 32, y - 16, 64, 6);
+        };
+        const flowerBed = (x, y, w) => {
+            ctx.fillStyle = '#7a5434'; ctx.fillRect(x, y, w, 22);
+            ctx.fillStyle = '#5e3f27'; ctx.fillRect(x, y + 18, w, 4);
+            for (let i = 0; i < w / 9; i++) {
+                ctx.fillStyle = ['#ff6b8b', '#ffd34d', '#ffffff', '#c98bff'][i % 4];
+                ctx.beginPath(); ctx.arc(x + 5 + i * 9, y + 6 + between(-2, 2), 4, 0, Math.PI * 2); ctx.fill();
+            }
+        };
+        tree(60, 300, 1.1); tree(40, 500, 1); tree(1160, 420, 1.15); tree(1080, 505, 0.9);
+        bench(230, 470); bench(960, 300);
+        flowerBed(1040, 250, 120);
+
+        for (let i = 0; i < 70; i++) {
+            const x = between(0, 1200), y = between(110, 600);
+            ctx.fillStyle = ['#ffffff', '#ffe066', '#ff9ecb'][i % 3];
+            for (let k = 0; k < 4; k++) {
+                ctx.beginPath(); ctx.arc(x + Math.cos(k * 1.57) * 2.5, y + Math.sin(k * 1.57) * 2.5, 2, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.fillStyle = '#ffb300'; ctx.beginPath(); ctx.arc(x, y, 1.4, 0, Math.PI * 2); ctx.fill();
+        }
+
+        const vig = ctx.createRadialGradient(600, 320, 300, 600, 320, 760);
+        vig.addColorStop(0, 'rgba(0,0,0,0)');
+        vig.addColorStop(1, 'rgba(20,30,10,0.28)');
+        ctx.fillStyle = vig; ctx.fillRect(0, 0, 1200, 600);
+    });
+    return scene.add.image(0, 0, 'bg').setOrigin(0).setDepth(0);
 }
