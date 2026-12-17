@@ -1,5 +1,4 @@
 name = "chibi-defense-game"
-main = "index.js"
 compatibility_date = "2026-12-10"
 
 [assets]

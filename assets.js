@@ -99,8 +99,7 @@ function createChibiCharacter(scene, x, y, type = 'girl') {
         ctx.fill();
     }
 
-    const texture = canvas.toDataURL();
-    return texture;
+    return canvas;
 }
 
 function createProjectileTexture() {
@@ -127,16 +126,14 @@ function createProjectileTexture() {
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    return canvas.toDataURL();
+    return canvas;
 }
 
 function setupAssets(scene) {
-    // 적 에셋 (치비 소녀)
-    scene.textures.addBase64('enemy', createChibiCharacter(scene, 0, 0, 'girl'));
-
-    // 타워 에셋 (마법사 치비)
-    scene.textures.addBase64('tower', createChibiCharacter(scene, 0, 0, 'tower'));
-
-    // 발사체 에셋
-    scene.textures.addBase64('projectile', createProjectileTexture());
+    const add = (key, canvas) => {
+        if (!scene.textures.exists(key)) scene.textures.addCanvas(key, canvas);
+    };
+    add('enemy', createChibiCharacter(scene, 0, 0, 'girl'));
+    add('tower', createChibiCharacter(scene, 0, 0, 'tower'));
+    add('projectile', createProjectileTexture());
 }
