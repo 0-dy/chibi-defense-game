@@ -37,14 +37,46 @@ function stageGold(n) {
     return g;
 }
 
-function makeButton(scene, x, y, w, h, label, color, onClick, depth = 60) {
+function makeButton(scene, x, y, w, h, label, color, onClick, depth = 60, silent = false) {
     const bg = scene.add.rectangle(x, y, w, h, color).setStrokeStyle(3, 0xffffff, 0.6).setDepth(depth);
     const tx = scene.add.text(x, y, label, { fontSize: '28px', color: '#fff', fontStyle: 'bold', stroke: '#000', strokeThickness: 3 })
         .setOrigin(0.5).setDepth(depth + 1);
     bg.setInteractive({ useHandCursor: true });
     bg.on('pointerdown', () => scene.tweens.add({ targets: [bg, tx], scale: 0.93, duration: 60, yoyo: true }));
-    bg.on('pointerup', () => onClick());
+    bg.on('pointerup', () => { if (!silent) Sfx.click(); onClick(); });
     return [bg, tx];
+}
+
+// 소리 켜기/끄기 버튼 (설정은 폰에 저장됨)
+function makeSoundButton(scene, x, y, depth) {
+    const label = () => (Sfx.muted || Sfx.volume === 0 ? '🔇' : '🔊');
+    const bg = scene.add.rectangle(x, y, 90, 46, 0x4a3b78).setStrokeStyle(2, 0x8a76c8).setDepth(depth);
+    const tx = scene.add.text(x, y, label(), { fontSize: '24px', color: '#fff' }).setOrigin(0.5).setDepth(depth + 1);
+    return {
+        bg, tx,
+        toggle() { Sfx.toggleMute(); tx.setText(label()); Sfx.click(); },
+        refresh() { tx.setText(label()); }
+    };
+}
+
+// 볼륨 막대 (왼쪽 끝 0% ~ 오른쪽 끝 100%). 누르거나 끌어서 조절
+function makeVolumeSlider(scene, x, y, w, depth, onChange) {
+    const track = scene.add.rectangle(x, y, w, 12, 0x1b1430).setOrigin(0, 0.5).setStrokeStyle(2, 0x8a76c8).setDepth(depth);
+    const fill = scene.add.rectangle(x, y, w * Sfx.volume, 12, 0xffd93b).setOrigin(0, 0.5).setDepth(depth + 1);
+    const knob = scene.add.circle(x + w * Sfx.volume, y, 14, 0xffffff).setStrokeStyle(3, 0xc2456b).setDepth(depth + 2);
+    const hit = scene.add.zone(x + w / 2, y, w + 36, 48).setDepth(depth + 3).setInteractive({ useHandCursor: true });
+    let dragging = false;
+    const set = (px) => {
+        const v = Phaser.Math.Clamp((px - x) / w, 0, 1);
+        Sfx.setVolume(v);
+        fill.width = w * v;
+        knob.x = x + w * v;
+        if (onChange) onChange(v);
+    };
+    hit.on('pointerdown', (p) => { dragging = true; set(p.worldX); });
+    scene.input.on('pointermove', (p) => { if (dragging) set(p.worldX); });
+    scene.input.on('pointerup', () => { if (dragging) { dragging = false; Sfx.click(); } });
+    return [track, fill, knob, hit];
 }
 
 // ---------- 스테이지 선택 화면 ----------
@@ -89,10 +121,10 @@ class MenuScene extends Phaser.Scene {
             this.add.text(x, y - 10, locked ? '🔒' : String(n), { fontSize: locked ? '28px' : '34px', color: '#fff', fontStyle: 'bold' }).setOrigin(0.5);
             this.add.text(x, y + 24, cleared ? '★ 클리어' : boss ? 'BOSS' : '', { fontSize: '15px', color: cleared ? '#ffd93b' : '#ffb3c6' }).setOrigin(0.5);
             if (locked) {
-                bg.setInteractive().on('pointerup', () => this.toast(`스테이지 ${n - 1}을(를) 먼저 클리어하세요!`));
+                bg.setInteractive().on('pointerup', () => { Sfx.error(); this.toast(`스테이지 ${n - 1}을(를) 먼저 클리어하세요!`); });
             } else {
                 bg.setInteractive({ useHandCursor: true });
-                bg.on('pointerup', () => this.scene.start('GameScene', { stage: n }));
+                bg.on('pointerup', () => { Sfx.click(); this.scene.start('GameScene', { stage: n }); });
             }
         }
 
@@ -101,6 +133,11 @@ class MenuScene extends Phaser.Scene {
 
         this.toastText = this.add.text(600, 155, '', { fontSize: '22px', color: '#fff', backgroundColor: '#c2456b', padding: { x: 12, y: 5 } })
             .setOrigin(0.5).setAlpha(0).setDepth(10);
+
+        const snd = makeSoundButton(this, 1140, 40, 10);
+        snd.bg.setInteractive({ useHandCursor: true }).on('pointerup', () => snd.toggle());
+        makeVolumeSlider(this, 900, 40, 170, 10, () => snd.refresh());
+        Sfx.playMusic(132);
     }
 
     toast(msg) {
@@ -172,6 +209,7 @@ class GameScene extends Phaser.Scene {
             this.game.events.off('hidden', autoPause);
         });
 
+        Sfx.playMusic(this.stage % 5 === 0 ? 150 : 132);
         this.showBanner(`스테이지 ${this.stage}`, '#fff');
         this.time.delayedCall(1800, () => this.startStage());
     }
@@ -236,6 +274,16 @@ class GameScene extends Phaser.Scene {
         this.speedBtn = btn(1045, Save.data.speedUnlocked ? '▶ 1x' : '🔒 2x');
         if (!Save.data.speedUnlocked) this.speedBtn.tx.setAlpha(0.5);
         this.pauseBtn = btn(1145, 'II');
+        this.soundBtn = makeSoundButton(this, 945, 30, 21);
+        // 🔊를 누르면 아래에 뜨는 볼륨 막대. 다른 곳을 누르거나 3초 지나면 닫힘
+        this.volPopup = this.add.container(0, 0).setDepth(40).setVisible(false);
+        this.volPopup.add(this.add.rectangle(945, 95, 260, 56, 0x2b2140, 0.95).setStrokeStyle(2, 0x8a76c8));
+        this.volPopup.add(makeVolumeSlider(this, 835, 95, 220, 41, () => {
+            this.soundBtn.refresh();
+            this.volHideAt = this.game.loop.time + 3000;
+        }));
+        this.volHit = this.volPopup.list[4];
+        this.volHit.input.enabled = false;
 
         this.guideText = this.add.text(600, 492, '',
             { fontSize: '20px', color: '#FFFFFF', backgroundColor: '#000000aa', padding: { x: 10, y: 4 } })
@@ -246,9 +294,11 @@ class GameScene extends Phaser.Scene {
             .setOrigin(0.5).setDepth(30).setAlpha(0);
 
         this.pauseLayer = this.makeOverlay('일시정지', '#fff', [
-            ['계속하기', 0x3a9d5d, () => this.setPaused(false)],
+            ['계속하기', 0x3a9d5d, () => this.setPaused(false), true],
             ['스테이지 선택', 0x4a3b78, () => this.scene.start('MenuScene')]
         ]);
+        this.pauseLayer.add(this.add.text(445, 290, '🔊', { fontSize: '30px' }).setOrigin(0.5));
+        this.pauseLayer.add(makeVolumeSlider(this, 480, 290, 300, 52));
     }
 
     makeOverlay(title, color, buttons, sub) {
@@ -257,9 +307,9 @@ class GameScene extends Phaser.Scene {
         layer.add(this.add.text(600, sub ? 190 : 210, title, { fontSize: '60px', color, fontStyle: 'bold', stroke: '#2b1f4a', strokeThickness: 8, align: 'center' }).setOrigin(0.5));
         if (sub) layer.add(this.add.text(600, 265, sub, { fontSize: '26px', color: '#ffe680', align: 'center' }).setOrigin(0.5));
         const total = buttons.length;
-        buttons.forEach(([label, col, cb], i) => {
+        buttons.forEach(([label, col, cb, silent], i) => {
             const x = 600 + (i - (total - 1) / 2) * 290;
-            layer.add(makeButton(this, x, 370, 260, 70, label, col, cb, 51));
+            layer.add(makeButton(this, x, 370, 260, 70, label, col, cb, 51, silent));
         });
         return layer;
     }
@@ -316,6 +366,10 @@ class GameScene extends Phaser.Scene {
     setPaused(on) {
         this.paused = on;
         this.time.paused = on;
+        Sfx.pauseMusic(on);
+        if (on) Sfx.pause(); else Sfx.resume();
+        this.soundBtn.refresh();
+        if (on) this.showVolume(false);
         if (on) {
             this.tweens.pauseAll();
             this.fxEmitters.forEach(e => e.pause());
@@ -329,7 +383,8 @@ class GameScene extends Phaser.Scene {
     }
 
     toggleSpeed() {
-        if (!Save.data.speedUnlocked) return this.flash('🔒 2배속은 스테이지를 한 번 클리어하면 열려요!');
+        if (!Save.data.speedUnlocked) { Sfx.error(); return this.flash('🔒 2배속은 스테이지를 한 번 클리어하면 열려요!'); }
+        Sfx.click();
         this.speed = this.speed === 1 ? 2 : 1;
         this.time.timeScale = this.speed;
         this.tweens.timeScale = this.speed;
@@ -344,6 +399,7 @@ class GameScene extends Phaser.Scene {
         this.updateUI();
         const isBoss = w % 5 === 0;
         this.showBanner(isBoss ? '보스 등장!' : '좀비가 몰려온다!', isBoss ? '#ff6b6b' : '#fff');
+        if (isBoss) Sfx.bossAlarm(); else Sfx.start();
 
         const count = Math.min(5 + w * 2, 32);
         const list = [];
@@ -387,6 +443,8 @@ class GameScene extends Phaser.Scene {
         const firstClear = !Save.data.cleared.includes(this.stage);
         const speedNew = !Save.data.speedUnlocked;
         Save.clearStage(this.stage);
+        Sfx.stopMusic();
+        Sfx.clear();
         this.burst(600, 250, 0xffd93b, 40);
         const notes = [];
         if (firstClear && this.stage < STAGE_COUNT) notes.push(`스테이지 ${this.stage + 1} 열림!`);
@@ -403,6 +461,8 @@ class GameScene extends Phaser.Scene {
         this.finished = true;
         this.gameState.over = true;
         this.cancelDrag();
+        Sfx.stopMusic();
+        Sfx.lose();
         this.makeOverlay('학교가 점령당했다...', '#FF6B6B', [
             ['다시하기', 0x3a9d5d, () => this.scene.restart({ stage: this.stage })],
             ['스테이지 선택', 0x4a3b78, () => this.scene.start('MenuScene')]
@@ -426,9 +486,16 @@ class GameScene extends Phaser.Scene {
 
     onDown(p) {
         if (this.finished || this.paused) return;
+        const inSoundBtn = p.worldY < 60 && p.worldX > 895 && p.worldX <= 995;
+        if (this.volPopup.visible && !inSoundBtn) {
+            // 막대 위를 누르면 막대가 처리하고, 그 밖을 누르면 닫기만 함
+            if (Math.abs(p.worldX - 945) > 130 || Math.abs(p.worldY - 95) > 28) this.showVolume(false);
+            return;
+        }
         if (p.worldY < 60) {
             if (p.worldX > 1095) this.setPaused(true);
             else if (p.worldX > 995) this.toggleSpeed();
+            else if (inSoundBtn) { Sfx.click(); this.showVolume(!this.volPopup.visible); }
             return;
         }
         if (p.worldY >= BAR_TOP) {
@@ -463,7 +530,7 @@ class GameScene extends Phaser.Scene {
         const reason = y >= BAR_TOP - 10 ? '' : this.canPlace(x, y);
         this.cancelDrag();
         if (reason === null) this.placeTower(x, y);
-        else if (reason) this.flash(reason);
+        else if (reason) { Sfx.error(); this.flash(reason); }
     }
 
     cancelDrag() {
@@ -489,6 +556,7 @@ class GameScene extends Phaser.Scene {
         this.towers.push(tower);
         this.tweens.add({ targets: [tower, weapon], scale: { from: 0.2, to: 0.42 }, duration: 250, ease: 'Back.Out' });
         this.burst(x, y + 20, t.color, 16);
+        Sfx.place();
 
         this.gameState.gold -= t.cost;
         this.updateUI();
@@ -535,6 +603,7 @@ class GameScene extends Phaser.Scene {
 
         this.swooshList.push({ x: wpn.x, y: wpn.y, r: len, a0: from - Math.PI / 2, a1: to - Math.PI / 2, ccw: t.dir < 0, color: tt.color, life: 1 });
         this.burst(tipX, tipY, tt.color, 6);
+        Sfx.shoot(tt.key);
         t.ring.setAlpha(0.9).setRotation(0);
         this.tweens.add({ targets: t.ring, alpha: 0, rotation: 1.2, duration: 380 });
 
@@ -571,6 +640,7 @@ class GameScene extends Phaser.Scene {
             this.gameState.score += e.reward;
             this.updateUI();
             this.puffFx.explode(10, e.x, e.y - 20);
+            Sfx.coin();
             this.popText(e.x, e.y - 40, `+${e.reward}`);
         }
     }
@@ -584,11 +654,13 @@ class GameScene extends Phaser.Scene {
             this.burst(tg.x, tg.y - 15, 0xff7a1a, 22);
             this.burst(tg.x, tg.y - 15, 0xffe066, 10);
             this.cameras.main.shake(80, 0.003);
+            Sfx.boom();
             for (const e of this.enemies) {
                 if (!e.dead && Phaser.Math.Distance.Between(tg.x, tg.y, e.x, e.y) < tt.splash) this.hitEnemy(e, tt.damage, tt);
             }
         } else {
             this.burst(tg.x, tg.y - 20, tt.color, tt.key === 'archmage' ? 14 : 8);
+            Sfx.hit();
             this.hitEnemy(tg, tt.damage, tt);
         }
     }
@@ -610,7 +682,14 @@ class GameScene extends Phaser.Scene {
         if (this.swooshList.length && this.swooshList[0].life <= 0) this.swooshList = this.swooshList.filter(s => s.life > 0);
     }
 
+    showVolume(on) {
+        this.volPopup.setVisible(on);
+        this.volHit.input.enabled = on;
+        this.volHideAt = this.game.loop.time + 3000;
+    }
+
     update(time, delta) {
+        if (this.volPopup.visible && (this.finished || this.game.loop.time > this.volHideAt)) this.showVolume(false);
         if (this.paused || this.finished) return;
         const dt = Math.min(delta, 50) * this.speed / 1000;
         this.vt += dt * 1000;
@@ -626,6 +705,7 @@ class GameScene extends Phaser.Scene {
                 this.updateUI();
                 this.cameras.main.shake(150, 0.006);
                 this.cameras.main.flash(120, 255, 60, 60);
+                Sfx.leak();
                 if (this.gameState.health <= 0) return this.gameOver();
                 continue;
             }
