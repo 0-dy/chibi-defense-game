@@ -510,9 +510,12 @@ class GameScene extends Phaser.Scene {
         const follow = aim + 0.35 * dir;
         const rest = 0.35 * dir;
 
-        this.tweens.killTweensOf(wpn);
-        wpn.setRotation(rest);
-        this.tweens.chain({
+        // 이전 동작이 남아 있으면 끊고, 크기를 항상 원래대로 고정
+        if (t.swing) t.swing.stop();
+        this.tweens.killTweensOf([t, wpn]);
+        t.setScale(0.42).setRotation(0);
+        wpn.setScale(0.42).setRotation(rest);
+        t.swing = this.tweens.chain({
             targets: wpn,
             tweens: [
                 { rotation: windUp, duration: 90, ease: 'Quad.Out' },
@@ -520,7 +523,7 @@ class GameScene extends Phaser.Scene {
                 { rotation: rest, duration: 220, delay: 60, ease: 'Sine.InOut' }
             ]
         });
-        this.tweens.add({ targets: t, scaleX: 0.45, scaleY: 0.39, duration: 80, delay: 90, yoyo: true });
+        this.tweens.add({ targets: t, rotation: 0.1 * dir, duration: 90, delay: 90, yoyo: true, ease: 'Sine.Out' });
     }
 
     release(t, target, from, to) {
