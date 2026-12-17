@@ -109,8 +109,8 @@ const TOWER_TYPES = [
     { key: 'apprentice', color: 0xffe066, name: '견습 마법소녀', cost: 100, range: 160, fireRate: 650, damage: 1, shot: 'shot_star',
       desc: '기본', art: { hair: '#5c3d75', hairDark: '#4b3260', eye: '#8f5fd6', top: '#fff', collar: '#23306b', skirt: '#23306b', ribbon: '#e8344e', gem: '#ffd93b',
         extra: '<path d="M47 16 L55 10 L55 22 Z M63 16 L55 10 L55 22 Z" fill="#ff6fa3"/>' } },
-    { key: 'ice', color: 0x7fd8ff, name: '빙결 마법소녀', cost: 175, range: 175, fireRate: 800, damage: 1, slow: 0.45, shot: 'shot_ice',
-      desc: '감속', art: { hair: '#bfe6ff', hairDark: '#8cc8ee', eye: '#2f8fd6', top: '#eaf6ff', collar: '#3a7bd5', skirt: '#3a7bd5', ribbon: '#7fd3ff', gem: '#9be7ff',
+    { key: 'ice', color: 0x7fd8ff, name: '빙결 마법소녀', cost: 175, range: 175, fireRate: 800, damage: 0.67, slow: 0.45, multi: 2, shot: 'shot_ice',
+      desc: '2마리 감속', art: { hair: '#bfe6ff', hairDark: '#8cc8ee', eye: '#2f8fd6', top: '#eaf6ff', collar: '#3a7bd5', skirt: '#3a7bd5', ribbon: '#7fd3ff', gem: '#9be7ff',
         extra: '<path d="M30 12 L34 4 L38 12 L42 4 L46 12 L50 4 L54 12" fill="#e0f7ff" stroke="#7fc6e8" stroke-width="1"/>' } },
     { key: 'fire', color: 0xff7a1a, name: '화염 마법소녀', cost: 250, range: 150, fireRate: 1000, damage: 3, splash: 75, shot: 'shot_fire',
       desc: '광역', art: { hair: '#ff5a3c', hairDark: '#c93a22', eye: '#ffb02e', top: '#fff3e6', collar: '#b3261e', skirt: '#b3261e', ribbon: '#ffcc00', gem: '#ff7b00',
@@ -176,6 +176,80 @@ function canvasTexture(scene, key, w, h, draw) {
     scene.textures.addCanvas(key, c);
 }
 
+// 사거리 룰렛 판(금테·보석색 칸·광택)과 화살표. 확률마다 칸 크기가 달라서 텍스처 이름에 확률을 붙임
+function makeRouletteTextures(scene, chance) {
+    const key = 'roulette_' + Math.round(chance * 100);
+    canvasTexture(scene, key, 280, 280, (ctx) => {
+        const c = 140, R = 112, split = chance * Math.PI * 2;
+        // 바닥 그림자
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.beginPath(); ctx.arc(c + 4, c + 8, R + 16, 0, Math.PI * 2); ctx.fill();
+        // 금테
+        const rim = ctx.createLinearGradient(0, 0, 280, 280);
+        rim.addColorStop(0, '#fff4b8'); rim.addColorStop(0.35, '#e0b23c'); rim.addColorStop(0.65, '#a8741a'); rim.addColorStop(1, '#ffe27a');
+        ctx.fillStyle = rim;
+        ctx.beginPath(); ctx.arc(c, c, R + 16, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#6b4a10'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(c, c, R + 1, 0, Math.PI * 2); ctx.stroke();
+        // 칸 두 개: 🙈 루비색, 👁 에메랄드색 (가운데가 밝은 보석 느낌)
+        const sector = (a0, a1, inner, outer) => {
+            const g = ctx.createRadialGradient(c, c, 10, c, c, R);
+            g.addColorStop(0, inner); g.addColorStop(1, outer);
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.moveTo(c, c); ctx.arc(c, c, R, a0, a1); ctx.closePath(); ctx.fill();
+        };
+        sector(0, split, '#ff7aa8', '#7a1238');
+        sector(split, Math.PI * 2, '#7ff0b8', '#0f5c3a');
+        // 칸 사이 금색 경계선
+        ctx.strokeStyle = '#f5d76e'; ctx.lineWidth = 4;
+        for (const a of [0, split]) {
+            ctx.beginPath(); ctx.moveTo(c, c); ctx.lineTo(c + Math.cos(a) * R, c + Math.sin(a) * R); ctx.stroke();
+        }
+        // 칸 글씨
+        // 글씨는 칸 방향으로 돌려 둬서, 화살표(위) 아래에 멈추면 똑바로 읽힘
+        ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(40,10,30,0.75)'; ctx.fillStyle = '#fff';
+        const label = (a, l1, l2) => {
+            ctx.save();
+            ctx.translate(c + Math.cos(a) * R * 0.58, c + Math.sin(a) * R * 0.58);
+            ctx.rotate(a + Math.PI / 2);
+            [[l1, -13], [l2, 13]].forEach(([t, y]) => { ctx.strokeText(t, 0, y); ctx.fillText(t, 0, y); });
+            ctx.restore();
+        };
+        label(split / 2, '사거리', '숨김!');
+        label((split + Math.PI * 2) / 2, '사거리', '표시');
+        // 위쪽 광택
+        const shine = ctx.createLinearGradient(0, c - R, 0, c + 10);
+        shine.addColorStop(0, 'rgba(255,255,255,0.35)'); shine.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = shine;
+        ctx.beginPath(); ctx.ellipse(c, c - R * 0.35, R * 0.85, R * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+        // 가운데 금 단추와 별
+        const hub = ctx.createRadialGradient(c - 6, c - 6, 2, c, c, 26);
+        hub.addColorStop(0, '#fffbe0'); hub.addColorStop(0.5, '#f0c548'); hub.addColorStop(1, '#8a5f12');
+        ctx.fillStyle = hub;
+        ctx.beginPath(); ctx.arc(c, c, 24, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#6b4a10'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+            const r = i % 2 ? 5 : 12, a = -Math.PI / 2 + i * Math.PI / 5;
+            ctx.lineTo(c + Math.cos(a) * r, c + Math.sin(a) * r);
+        }
+        ctx.closePath(); ctx.fill();
+    });
+    canvasTexture(scene, 'roulette_pointer', 44, 56, (ctx) => {
+        const g = ctx.createLinearGradient(0, 0, 44, 0);
+        g.addColorStop(0, '#a8741a'); g.addColorStop(0.5, '#fff4b8'); g.addColorStop(1, '#a8741a');
+        ctx.fillStyle = g; ctx.strokeStyle = '#5a3d0c'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+        ctx.beginPath(); ctx.moveTo(4, 4); ctx.lineTo(40, 4); ctx.lineTo(22, 52); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ff4f86';
+        ctx.beginPath(); ctx.arc(22, 16, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.8)';
+        ctx.beginPath(); ctx.arc(20, 14, 2, 0, Math.PI * 2); ctx.fill();
+    });
+    return key;
+}
+
 function makeFxTextures(scene) {
     canvasTexture(scene, 'spark', 32, 32, (ctx) => {
         const g = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
@@ -211,8 +285,16 @@ function makeFxTextures(scene) {
 }
 
 // 배경을 한 장의 이미지로 미리 그려 둠 (매 프레임 다시 그리지 않아서 가벼움)
-function bakeBackground(scene, points) {
-    canvasTexture(scene, 'bg', 1200, 600, (ctx) => {
+// paths: 길 여러 개(각각 [x,y] 꺾이는 점 목록), key: 맵마다 다른 텍스처 이름
+function bakeBackground(scene, paths, key) {
+    // 점 (x,y)가 어떤 길에서 r 안쪽인지 (장식이 길을 덮지 않게)
+    const nearRoad = (x, y, r) => paths.some(points => points.slice(1).some(([x2, y2], i) => {
+        const [x1, y1] = points[i];
+        const len2 = (x2 - x1) ** 2 + (y2 - y1) ** 2;
+        const t = Math.max(0, Math.min(1, ((x - x1) * (x2 - x1) + (y - y1) * (y2 - y1)) / len2));
+        return Math.hypot(x - (x1 + t * (x2 - x1)), y - (y1 + t * (y2 - y1))) < r;
+    }));
+    canvasTexture(scene, key, 1200, 600, (ctx) => {
         let seed = 7;
         const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
         const between = (a, b) => a + rnd() * (b - a);
@@ -242,15 +324,18 @@ function bakeBackground(scene, points) {
         ctx.fillStyle = '#efe6d2'; ctx.fillRect(0, 74, 1040, 5); ctx.fillRect(0, 86, 1040, 5);
 
         // 길
+        // 길이 여러 개여도 겹치는 곳이 자연스럽게 이어지도록 층마다 모든 길을 한 번에 그림
         const stroke = (w, color) => {
             ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
-            ctx.beginPath(); points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
+            ctx.beginPath();
+            paths.forEach(points => points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+            ctx.stroke();
         };
         ctx.save(); ctx.translate(0, 5); stroke(76, 'rgba(0,0,0,0.15)'); ctx.restore();
         stroke(76, '#9a7448');
         stroke(64, '#e3c796');
         stroke(40, '#ead3a8');
-        for (let i = 1; i < points.length; i++) {
+        for (const points of paths) for (let i = 1; i < points.length; i++) {
             const [x1, y1] = points[i - 1], [x2, y2] = points[i];
             const len = Math.hypot(x2 - x1, y2 - y1);
             for (let d = 0; d < len; d += 9) {
@@ -293,9 +378,11 @@ function bakeBackground(scene, points) {
                 ctx.beginPath(); ctx.arc(x + 5 + i * 9, y + 6 + between(-2, 2), 4, 0, Math.PI * 2); ctx.fill();
             }
         };
-        tree(60, 300, 1.1); tree(40, 500, 1); tree(1160, 420, 1.15); tree(1080, 505, 0.9);
-        bench(230, 470); bench(960, 300);
-        flowerBed(1040, 250, 120);
+        // 장식 후보 중 길과 겹치지 않는 것만 그림 (맵마다 자동으로 골라짐)
+        [[60, 300, 1.1], [40, 500, 1], [1160, 420, 1.15], [1080, 505, 0.9]]
+            .forEach(([x, y, s]) => { if (!nearRoad(x, y - 40 * s, 80 * s)) tree(x, y, s); });
+        [[230, 470], [960, 300]].forEach(([x, y]) => { if (!nearRoad(x, y, 75)) bench(x, y); });
+        if (!nearRoad(1100, 261, 100)) flowerBed(1040, 250, 120);
 
         for (let i = 0; i < 70; i++) {
             const x = between(0, 1200), y = between(110, 600);
@@ -311,5 +398,5 @@ function bakeBackground(scene, points) {
         vig.addColorStop(1, 'rgba(20,30,10,0.28)');
         ctx.fillStyle = vig; ctx.fillRect(0, 0, 1200, 600);
     });
-    return scene.add.image(0, 0, 'bg').setOrigin(0).setDepth(0);
+    return scene.add.image(0, 0, key).setOrigin(0).setDepth(0);
 }

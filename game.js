@@ -1,7 +1,27 @@
 const FIELD_BOTTOM = 505;
 const BAR_TOP = 520;
-const WAYPOINTS = [[0, 150], [400, 150], [400, 450], [800, 450], [800, 150], [1110, 150]];
+// 5스테이지마다 맵이 바뀜. 11스테이지부터는 길이 두 갈래 (모든 길은 학교 앞 1110,150에서 끝남)
+const MAPS = [
+    [[[0, 150], [400, 150], [400, 450], [800, 450], [800, 150], [1110, 150]]],
+    [[[0, 420], [250, 420], [250, 160], [560, 160], [560, 420], [860, 420], [860, 150], [1110, 150]]],
+    [[[0, 150], [350, 150], [350, 270], [700, 270], [700, 150], [1110, 150]],
+     [[0, 450], [850, 450], [850, 330], [1110, 330], [1110, 150]]],
+    [[[0, 150], [300, 150], [300, 320], [620, 320], [620, 150], [1110, 150]],
+     [[0, 460], [760, 460], [760, 260], [960, 260], [960, 460], [1110, 460], [1110, 150]]]
+];
+// 사거리 숨김 확률: 1~2 없음, 3~7 30%, 8~12 35%, 13~17 40%, 18~20 45%
+const blindChance = (n) => n < 3 ? 0 : n <= 7 ? 0.3 : n <= 12 ? 0.35 : n <= 17 ? 0.4 : 0.45;
+const mapIndex = (stage) => Math.min(MAPS.length - 1, Math.floor((stage - 1) / 5));
+// 마법소녀 그림(약 67x81)에서 길에 닿으면 안 되는 지점들: 머리, 가운데, 발, 양옆
+const BODY_POINTS = [[0, -30], [0, 0], [0, 32], [-24, 0], [24, 0], [-18, 28], [18, 28]];
+const ROAD_HALF = 40; // 길 그림 폭 76의 절반 + 여유 2
 const STAGE_COUNT = 20;
+
+// 한글·이모지는 Phaser 기본 측정 글자보다 키가 커서 윗부분이 잘림 → 모든 글씨에 측정 글자와 위 여백 추가
+const addText = Phaser.GameObjects.GameObjectFactory.prototype.text;
+Phaser.GameObjects.GameObjectFactory.prototype.text = function (x, y, text, style) {
+    return addText.call(this, x, y, text, { testString: '|MÉqgy학💰⭐🔒', padding: { top: 2 }, ...style });
+};
 
 // ---------- 저장 (폰 브라우저에 진행 상황 보관) ----------
 const Save = {
@@ -91,7 +111,7 @@ class MenuScene extends Phaser.Scene {
 
     create() {
         makeFxTextures(this);
-        bakeBackground(this, WAYPOINTS);
+        bakeBackground(this, MAPS[0], 'bg0');
         this.add.rectangle(600, 300, 1200, 600, 0x1b1430, 0.55);
         this.add.particles(0, 0, 'petal', {
             x: { min: -50, max: 1150 }, y: -10, lifespan: 9000,
@@ -172,13 +192,16 @@ class GameScene extends Phaser.Scene {
         this.vt = 0;
         this.tmpVec = new Phaser.Math.Vector2();
 
-        this.path = new Phaser.Curves.Path(WAYPOINTS[0][0], WAYPOINTS[0][1]);
-        WAYPOINTS.slice(1).forEach(([x, y]) => this.path.lineTo(x, y));
-        this.pathLength = this.path.getLength();
-        this.pathSamples = this.path.getSpacedPoints(200);
+        const mi = mapIndex(this.stage);
+        this.routes = MAPS[mi].map(points => {
+            const curve = new Phaser.Curves.Path(points[0][0], points[0][1]);
+            points.slice(1).forEach(([x, y]) => curve.lineTo(x, y));
+            return { curve, length: curve.getLength() };
+        });
+        this.pathSamples = this.routes.flatMap(r => r.curve.getSpacedPoints(Math.ceil(r.length / 8)));
 
         makeFxTextures(this);
-        bakeBackground(this, WAYPOINTS);
+        bakeBackground(this, MAPS[mi], 'bg' + mi);
         this.add.image(1130, 158, 'school').setScale(0.42).setDepth(2);
 
         this.enemies = [];
@@ -210,8 +233,78 @@ class GameScene extends Phaser.Scene {
         });
 
         Sfx.playMusic(this.stage % 5 === 0 ? 150 : 132);
+        this.updateUI(); // 준비 시간 동안에도 골드·체력이 보이게
+        this.blind = false;
         this.showBanner(`스테이지 ${this.stage}`, '#fff');
-        this.time.delayedCall(1800, () => this.startStage());
+        const chance = blindChance(this.stage);
+        if (chance > 0) this.time.delayedCall(1300, () => this.spinRoulette(chance));
+        else this.startPrep();
+    }
+
+    // 사거리 룰렛: 돌아가다 멈춘 칸이 '사거리 숨김!'이면 이번 판은 배치할 때 사거리 원이 안 보임
+    spinRoulette(chance) {
+        this.spinning = true;
+        this.blind = Math.random() < chance;
+        const R = 128, blindA = chance * Math.PI * 2, cx = 600, cy = 278;
+        const parts = [];
+        // 뒤쪽 어두운 원 + 은은한 빛
+        parts.push(this.add.circle(cx, cy, R + 40, 0x1b1430, 0.55).setDepth(44));
+        parts.push(this.add.image(cx, cy, 'ring').setTint(0xffd93b).setScale(2.6).setAlpha(0.35).setDepth(44.1));
+        const wheel = this.add.image(cx, cy, makeRouletteTextures(this, chance)).setDepth(45);
+        parts.push(wheel);
+        // 테두리 전구: 번갈아 깜빡임
+        for (let i = 0; i < 20; i++) {
+            const a = i * Math.PI / 10;
+            const bx = cx + Math.cos(a) * (R + 20), by = cy + Math.sin(a) * (R + 20);
+            const glow = this.add.circle(bx, by, 11, i % 2 ? 0xffe680 : 0xff7ab0, 0.45).setDepth(45.4);
+            const bulb = this.add.circle(bx, by, 6, i % 2 ? 0xfffbe0 : 0xffd0e4).setStrokeStyle(2, 0x8a5f12).setDepth(45.5);
+            this.tweens.add({ targets: [glow, bulb], alpha: 0.3, duration: 220, yoyo: true, repeat: -1, delay: (i % 2) * 220 });
+            parts.push(glow, bulb);
+        }
+        parts.push(this.add.image(cx, cy - R - 14, 'roulette_pointer').setDepth(46));
+        const caption = this.add.text(cx, cy + R + 46, `✨ 사거리 룰렛 ✨   숨김 확률 ${Math.round(chance * 100)}%`,
+            { fontSize: '28px', color: '#ffe680', fontStyle: 'bold', stroke: '#2b1f4a', strokeThickness: 6 }).setOrigin(0.5).setDepth(46);
+        parts.push(caption);
+
+        // 위쪽 화살표가 결과 칸 안쪽(가장자리 15% 제외)에 멈추도록 최종 각도 계산, 5바퀴 돌고 멈춤
+        const [a0, a1] = this.blind ? [0, blindA] : [blindA, Math.PI * 2];
+        const theta = a0 + (a1 - a0) * (0.15 + Math.random() * 0.7);
+        let lastTick = 0;
+        this.tweens.add({
+            targets: wheel, rotation: Math.PI * 10 - Math.PI / 2 - theta, duration: 2800, ease: 'Cubic.Out',
+            onUpdate: () => {
+                const k = Math.floor(wheel.rotation / 0.5);
+                if (k !== lastTick) { lastTick = k; Sfx.click(); }
+            },
+            onComplete: () => {
+                if (this.blind) Sfx.error(); else Sfx.place();
+                caption.setText(this.blind ? '🙈 사거리 숨김!' : '사거리 표시').setColor(this.blind ? '#ff9ecb' : '#8dffb0');
+                this.burst(cx, cy - R - 10, this.blind ? 0xff4f86 : 0x5be37a, 24);
+                this.burst(cx, cy - R - 10, 0xffd93b, 14);
+                this.tweens.add({ targets: caption, scale: 1.15, duration: 160, yoyo: true, ease: 'Back.Out' });
+                this.time.delayedCall(1100, () => {
+                    parts.forEach(o => { this.tweens.killTweensOf(o); o.destroy(); });
+                    this.spinning = false;
+                    this.startPrep();
+                });
+            }
+        });
+    }
+
+    // 좀비가 오기 전 10초 배치 시간 (게임 시간 기준이라 일시정지·2배속을 따름)
+    startPrep() {
+        if (this.finished) return;
+        this.prepText = this.add.text(600, 98, '', { fontSize: '28px', color: '#ffe680', fontStyle: 'bold', stroke: '#2b1f4a', strokeThickness: 6 })
+            .setOrigin(0.5).setDepth(25);
+        let left = 10;
+        const tick = () => {
+            if (this.finished) return;
+            if (left === 0) { this.prepText.destroy(); return this.startStage(); }
+            this.prepText.setText(`⏳ 배치 준비 시간 ${left}초` + (this.blind ? '  ·  🙈 사거리 숨김!' : ''));
+            left--;
+            this.time.delayedCall(1000, tick);
+        };
+        tick();
     }
 
     // ---------- 이펙트 ----------
@@ -290,7 +383,7 @@ class GameScene extends Phaser.Scene {
             .setOrigin(0.5).setDepth(21);
         this.showGuide();
 
-        this.banner = this.add.text(600, 280, '', { fontSize: '56px', color: '#fff', fontStyle: 'bold', stroke: '#2b1f4a', strokeThickness: 8 })
+        this.banner = this.add.text(600, 280, '', { fontSize: '56px', color: '#fff', fontStyle: 'bold', stroke: '#2b1f4a', strokeThickness: 8, align: 'center' })
             .setOrigin(0.5).setDepth(30).setAlpha(0);
 
         this.pauseLayer = this.makeOverlay('일시정지', '#fff', [
@@ -305,7 +398,7 @@ class GameScene extends Phaser.Scene {
         const layer = this.add.container(0, 0).setDepth(50).setVisible(false);
         layer.add(this.add.rectangle(600, 300, 1200, 600, 0x000000, 0.6).setInteractive());
         layer.add(this.add.text(600, sub ? 190 : 210, title, { fontSize: '60px', color, fontStyle: 'bold', stroke: '#2b1f4a', strokeThickness: 8, align: 'center' }).setOrigin(0.5));
-        if (sub) layer.add(this.add.text(600, 265, sub, { fontSize: '26px', color: '#ffe680', align: 'center' }).setOrigin(0.5));
+        if (sub) layer.add(this.add.text(600, 265, sub, { fontSize: '26px', color: '#ffe680', align: 'center', lineSpacing: 10 }).setOrigin(0.5));
         const total = buttons.length;
         buttons.forEach(([label, col, cb, silent], i) => {
             const x = 600 + (i - (total - 1) / 2) * 290;
@@ -413,14 +506,17 @@ class GameScene extends Phaser.Scene {
 
         this.gameState.toSpawn = list.length;
         const interval = Math.max(350, 800 - w * 30);
-        list.forEach((type, i) => this.time.delayedCall(1200 + i * interval, () => this.spawnEnemy(type)));
+        list.forEach((type, i) => this.time.delayedCall(1200 + i * interval, () => this.spawnEnemy(type, this.routes[i % this.routes.length])));
     }
 
-    spawnEnemy(typeKey) {
+    spawnEnemy(typeKey, route) {
         if (this.finished) return;
         const t = ENEMY_TYPES[typeKey];
         const w = this.stage;
-        const enemy = this.add.image(0, 150, 'enemy_' + typeKey).setScale(t.scale).setOrigin(0.5, 0.8).setDepth(5);
+        const start = route.curve.getStartPoint();
+        const enemy = this.add.image(start.x, start.y, 'enemy_' + typeKey).setScale(t.scale).setOrigin(0.5, 0.8).setDepth(5);
+        enemy.route = route;
+        enemy.toGo = route.length;
         enemy.type = t;
         enemy.baseScale = t.scale;
         enemy.dist = 0;
@@ -471,7 +567,8 @@ class GameScene extends Phaser.Scene {
 
     // ---------- 배치 ----------
     isOnPath(x, y) {
-        return this.pathSamples.some(p => (x - p.x) ** 2 + (y - p.y) ** 2 < 45 * 45);
+        return BODY_POINTS.some(([dx, dy]) =>
+            this.pathSamples.some(p => (x + dx - p.x) ** 2 + (y + dy - p.y) ** 2 < ROAD_HALF * ROAD_HALF));
     }
 
     canPlace(x, y) {
@@ -498,6 +595,7 @@ class GameScene extends Phaser.Scene {
             else if (inSoundBtn) { Sfx.click(); this.showVolume(!this.volPopup.visible); }
             return;
         }
+        if (this.spinning) return; // 룰렛 도는 동안은 배치 막음 (위쪽 버튼은 됨)
         if (p.worldY >= BAR_TOP) {
             this.selected = Phaser.Math.Clamp(Math.floor(p.worldX / 300), 0, TOWER_TYPES.length - 1);
             this.ghost.setTexture('tower_' + TOWER_TYPES[this.selected].key);
@@ -519,8 +617,10 @@ class GameScene extends Phaser.Scene {
         const reason = this.canPlace(x, y);
         const ok = reason === null;
         this.ghost.setVisible(true).setPosition(x, y).setTint(ok ? 0xffffff : 0xff8888);
-        this.ghostRange.fillStyle(ok ? 0x66ff99 : 0xff5555, 0.18).fillCircle(x, y, t.range);
-        this.ghostRange.lineStyle(3, ok ? 0x22cc66 : 0xdd3333, 0.9).strokeCircle(x, y, t.range);
+        if (!this.blind) {
+            this.ghostRange.fillStyle(ok ? 0x66ff99 : 0xff5555, 0.18).fillCircle(x, y, t.range);
+            this.ghostRange.lineStyle(3, ok ? 0x22cc66 : 0xdd3333, 0.9).strokeCircle(x, y, t.range);
+        }
         this.guideText.setText(ok ? `${t.name} 여기에 배치! (손을 떼세요)` : (reason || '여기는 안 돼요'));
     }
 
@@ -609,14 +709,23 @@ class GameScene extends Phaser.Scene {
 
         if (target.dead) target = this.nearestEnemy(t.x, t.y, tt.range);
         if (!target) return;
-        let pr = this.projPool.pop();
-        if (!pr) pr = this.add.image(0, 0, tt.shot).setDepth(9);
-        pr.setTexture(tt.shot).setPosition(tipX, tipY).setScale(tt.splash ? 0.7 : 0.5).setVisible(true);
-        pr.target = target;
-        pr.tower = tt;
-        pr.dead = false;
-        target.pending += tt.damage;
-        this.projectiles.push(pr);
+        const targets = [target];
+        // 여러 마리 공격(빙결): 사거리 안에서 아직 안 느려진 적 → 학교에 가까운 적 순으로 추가
+        const r2 = tt.range * tt.range;
+        const extra = this.enemies
+            .filter(e => !e.dead && e !== target && (t.x - e.x) ** 2 + (t.y - e.y) ** 2 <= r2)
+            .sort((a, b) => (this.vt < a.slowUntil) - (this.vt < b.slowUntil) || a.toGo - b.toGo);
+        targets.push(...extra.slice(0, (tt.multi || 1) - 1));
+        for (const tg of targets) {
+            let pr = this.projPool.pop();
+            if (!pr) pr = this.add.image(0, 0, tt.shot).setDepth(9);
+            pr.setTexture(tt.shot).setPosition(tipX, tipY).setScale(tt.splash ? 0.7 : 0.5).setVisible(true);
+            pr.target = tg;
+            pr.tower = tt;
+            pr.dead = false;
+            tg.pending += tt.damage;
+            this.projectiles.push(pr);
+        }
     }
 
     nearestEnemy(x, y, range) {
@@ -699,7 +808,8 @@ class GameScene extends Phaser.Scene {
         for (const e of this.enemies) {
             const slowed = vt < e.slowUntil;
             e.dist += e.speed * (slowed ? 0.5 : 1) * dt;
-            if (e.dist >= this.pathLength) {
+            e.toGo = e.route.length - e.dist;
+            if (e.toGo <= 0) {
                 e.dead = true;
                 this.gameState.health = Math.max(0, this.gameState.health - e.damage);
                 this.updateUI();
@@ -709,7 +819,7 @@ class GameScene extends Phaser.Scene {
                 if (this.gameState.health <= 0) return this.gameOver();
                 continue;
             }
-            this.path.getPoint(e.dist / this.pathLength, p);
+            e.route.curve.getPoint(e.dist / e.route.length, p);
             e.bob += dt * (slowed ? 6 : 12);
             e.setPosition(p.x, p.y + 18 - Math.abs(Math.sin(e.bob)) * 6);
             e.setDepth(5 + p.y / 1000);
@@ -730,9 +840,9 @@ class GameScene extends Phaser.Scene {
             const r2 = tt.range * tt.range;
             for (const e of this.enemies) {
                 if (e.dead || (t.x - e.x) ** 2 + (t.y - e.y) ** 2 > r2) continue;
-                if (!fallback || e.dist > fallback.dist) fallback = e;
+                if (!fallback || e.toGo < fallback.toGo) fallback = e;
                 if (e.pending >= e.hp) continue;
-                if (!target || e.dist > target.dist) target = e;
+                if (!target || e.toGo < target.toGo) target = e;
             }
             target = target || fallback;
             if (target) {
