@@ -104,6 +104,8 @@ const screenSize = (port) => {
 };
 // 맵(필드)에서 화면에 보여줄 부분 (맵 좌표). 필드 카메라가 이 부분을 필드 칸에 맞춰 키우거나 줄임
 const FIELD_VIEW = { x: 0, y: 0, w: 720, h: 720 };
+// 좀비까지 거리의 제곱: 발끝(e.y)이 아니라 눈에 보이는 몸 가운데로 잼 (원 안에 몸이 보이면 공격)
+const distSq = (x, y, e) => (x - e.x) ** 2 + (y - (e.y - e.displayHeight * 0.3)) ** 2;
 function layout(scene) {
     const W = scene.scale.width, H = scene.scale.height, port = H > W;
     const top = port ? 76 : 64;
@@ -1078,7 +1080,7 @@ class GameScene extends Phaser.Scene {
         // 여러 마리 공격(빙결): 사거리 안에서 아직 안 느려진 적 → 학교에 가까운 적 순으로 추가
         const r2 = t.range * t.range;
         const extra = this.enemies
-            .filter(e => !e.dead && e !== target && (t.x - e.x) ** 2 + (t.y - e.y) ** 2 <= r2)
+            .filter(e => !e.dead && e !== target && distSq(t.x, t.y, e) <= r2)
             .sort((a, b) => (this.vt < a.slowUntil) - (this.vt < b.slowUntil) || a.toGo - b.toGo);
         targets.push(...extra.slice(0, t.multi - 1));
         for (const tg of targets) {
@@ -1100,7 +1102,7 @@ class GameScene extends Phaser.Scene {
         let best = null, bestD = range * range;
         for (const e of this.enemies) {
             if (e.dead) continue;
-            const d = (x - e.x) ** 2 + (y - e.y) ** 2;
+            const d = distSq(x, y, e);
             if (d < bestD) { best = e; bestD = d; }
         }
         return best;
@@ -1270,7 +1272,7 @@ class GameScene extends Phaser.Scene {
             let target = null, fallback = null;
             const r2 = t.range * t.range;
             for (const e of this.enemies) {
-                if (e.dead || (t.x - e.x) ** 2 + (t.y - e.y) ** 2 > r2) continue;
+                if (e.dead || distSq(t.x, t.y, e) > r2) continue;
                 if (!fallback || e.toGo < fallback.toGo) fallback = e;
                 if (e.pending >= e.hp) continue;
                 if (!target || e.toGo < target.toGo) target = e;
@@ -1604,14 +1606,21 @@ class Hud extends Phaser.Scene {
         m.add(this.add.text(left + 24, top + 30, '⬆ 강화', { fontSize: '26px', color: '#ffe680', fontStyle: 'bold' }).setOrigin(0, 0.5));
         m.add(this.add.text(left + 24, top + 62, '이번 판만 · 레벨마다 공격 +10%', { fontSize: '16px', color: '#b9a8e8' }).setOrigin(0, 0.5));
         m.add(makeButton(this, left + w - 34, top + 34, 48, 48, '✕', 0x4a3b78, () => this.closeModal(), 46));
+        this.upBtns = []; // 창이 열려 있는 동안 골드가 바뀌면 버튼 밝기를 바로 바꾸려고 기억
         UP_NAMES.forEach((name, grp) => {
             const y = top + 122 + grp * rowH, lv = g.upLv[grp], cost = upCost(grp, lv);
             m.add(this.add.text(left + 24, y - 14, name, { fontSize: '24px', color: GRADES[grp].color, fontStyle: 'bold' }).setOrigin(0, 0.5));
             m.add(this.add.text(left + 24, y + 16, `Lv.${lv} · 공격 +${Math.round(lv * UP_STEP * 100)}%`, { fontSize: '18px', color: '#ddd' }).setOrigin(0, 0.5));
             const b = makeButton(this, left + w - 110, y, 180, 60, `💰 ${cost}`, 0x2f8f6a, () => { g.upgrade(grp); this.openUpgrade(); }, 46, true);
-            b.forEach(o => o.setAlpha(g.gameState.gold >= cost ? 1 : 0.45));
+            b.cost = cost;
+            this.upBtns.push(b);
             m.add(b);
         });
+        this.refreshUpgradeBtns();
+    }
+
+    refreshUpgradeBtns() {
+        (this.upBtns || []).forEach(b => { if (b[0].active) b.forEach(o => o.setAlpha(this.g.gameState.gold >= b.cost ? 1 : 0.45)); });
     }
 
     showGuide() {
@@ -1626,6 +1635,7 @@ class Hud extends Phaser.Scene {
     updateUI() {
         const s = this.g.gameState;
         this.goldText.setText(`💰 ${s.gold}`);
+        this.refreshUpgradeBtns();
         this.healthText.setText(`❤️ ${s.health}`);
         this.waveText.setText(this.g.endless ? `🌊 ${s.wave} ♾` : `🌊 ${s.wave}/${WAVE_COUNT}`);
         this.scoreText.setText(`⭐ ${s.score}`);
