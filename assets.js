@@ -1,63 +1,99 @@
+// 부드러운 치비 일러스트: 얇은 진한 외곽선 + 그라데이션 음영 + 반짝이는 큰 눈.
+// 좌표는 56x64 기준(텍스처는 3배 168x192). 머리 큰 2등신: 머리 5~39, 몸 37~56, 다리 52~60
+const LINE = '#3a2340';
 function chibiGirlSvg(c) {
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 96" width="160" height="192">
-  <ellipse cx="40" cy="92" rx="20" ry="4" fill="#000" opacity=".25"/>
-  <path d="M10 34 Q8 66 18 74 L24 50 Z M70 34 Q72 66 62 74 L56 50 Z" fill="${c.hairDark}"/>
-  <path d="M26 62 L54 62 L60 80 L20 80 Z" fill="${c.skirt}"/>
-  <rect x="27" y="50" width="26" height="15" rx="4" fill="${c.top}"/>
-  <path d="M27 50 L40 60 L53 50 L53 55 L40 64 L27 55 Z" fill="${c.collar}"/>
-  <path d="M28 52 L40 61 L52 52" fill="none" stroke="#fff" stroke-width="1"/>
-  <path d="M36 60 L40 63 L44 60 L42 68 L40 65 L38 68 Z" fill="${c.ribbon}"/>
-  <rect x="22" y="52" width="6" height="12" rx="3" fill="${c.top}"/>
-  <rect x="52" y="52" width="6" height="12" rx="3" fill="${c.top}"/>
-  <circle cx="25" cy="65" r="3" fill="#ffe0cc"/>
-  <circle cx="56" cy="64" r="3" fill="#ffe0cc"/>
-  <rect x="31" y="79" width="6" height="8" fill="#ffe0cc"/>
-  <rect x="43" y="79" width="6" height="8" fill="#ffe0cc"/>
-  <rect x="30" y="84" width="8" height="5" rx="2" fill="#4a2a1a"/>
-  <rect x="42" y="84" width="8" height="5" rx="2" fill="#4a2a1a"/>
-  <circle cx="40" cy="32" r="22" fill="${c.hairDark}"/>
-  <circle cx="40" cy="34" r="18" fill="#ffe7d6"/>
-  <path d="M20 32 Q22 12 40 11 Q58 12 60 32 Q54 22 46 24 Q42 18 38 24 Q30 20 20 32 Z" fill="${c.hair}"/>
-  <path d="M22 30 Q20 44 24 50 L26 34 Z M58 30 Q60 44 56 50 L54 34 Z" fill="${c.hair}"/>
-  ${c.extra || ''}
-  <ellipse cx="32" cy="36" rx="4" ry="5.5" fill="#2a1a3a"/>
-  <ellipse cx="48" cy="36" rx="4" ry="5.5" fill="#2a1a3a"/>
-  <ellipse cx="32" cy="37.5" rx="3" ry="3.5" fill="${c.eye}"/>
-  <ellipse cx="48" cy="37.5" rx="3" ry="3.5" fill="${c.eye}"/>
-  <circle cx="33.3" cy="34" r="1.6" fill="#fff"/>
-  <circle cx="49.3" cy="34" r="1.6" fill="#fff"/>
-  <circle cx="31" cy="39" r=".8" fill="#fff"/>
-  <circle cx="47" cy="39" r=".8" fill="#fff"/>
-  <ellipse cx="27" cy="42" rx="3.5" ry="2" fill="#ff9bb5" opacity=".7"/>
-  <ellipse cx="53" cy="42" rx="3.5" ry="2" fill="#ff9bb5" opacity=".7"/>
-  <path d="M37 44 Q40 47 43 44" fill="none" stroke="#c2456b" stroke-width="1.4" stroke-linecap="round"/>
+    const eye = (x, side) => `
+  <path d="M${x - 3.9} 25.4 Q${x} 21.6 ${x + 3.9} 25.4 L${x + 3.5} 31 Q${x} 33.8 ${x - 3.5} 31 Z" fill="#fff"/>
+  <ellipse cx="${x}" cy="28.3" rx="3.15" ry="4.2" fill="url(#eyeG)"/>
+  <ellipse cx="${x}" cy="27.4" rx="1.5" ry="2.1" fill="#24152f" opacity=".85"/>
+  <ellipse cx="${x + 1.1}" cy="25.9" rx="1.35" ry="1.6" fill="#fff"/>
+  <circle cx="${x - 1.3}" cy="30.5" r=".75" fill="#fff" opacity=".9"/>
+  <path d="M${x - 4.4} 25.8 Q${x} 20.6 ${x + 4.4} 25.4" fill="none" stroke="#24152f" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M${x + side * 4.3} 25.5 l${side * 1.4} -1.3" stroke="#24152f" stroke-width="1" stroke-linecap="round"/>`;
+    // 위쪽을 10칸 늘려서 긴 토끼 귀·뿔도 잘리지 않게 함 (텍스처 168x222)
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -10 56 74" width="168" height="222">
+  <defs>
+    <linearGradient id="hairG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.hairLight}"/><stop offset=".35" stop-color="${c.hair}"/><stop offset="1" stop-color="${c.hairDark}"/></linearGradient>
+    <linearGradient id="hairB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.hair}"/><stop offset="1" stop-color="${c.hairDark}"/></linearGradient>
+    <radialGradient id="skinG" cx=".5" cy=".42" r=".6"><stop offset="0" stop-color="#fff1e8"/><stop offset="1" stop-color="#ffd8c4"/></radialGradient>
+    <linearGradient id="eyeG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1838"/><stop offset=".45" stop-color="${c.eye}"/><stop offset="1" stop-color="${c.eyeLight}"/></linearGradient>
+    <linearGradient id="shade" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient>
+  </defs>
+  <ellipse cx="28" cy="61.5" rx="13" ry="2.4" fill="#000" opacity=".22"/>
+  <g stroke="${LINE}" stroke-width=".8" stroke-linejoin="round">${c.tail || ''}${c.back}${c.ears || ''}</g>
+  <g stroke="${LINE}" stroke-width=".8" stroke-linejoin="round">
+    <rect x="22" y="51" width="4.2" height="7" rx="1.6" fill="#ffe6d6"/>
+    <rect x="29.8" y="51" width="4.2" height="7" rx="1.6" fill="#ffe6d6"/>
+    <path d="M20.6 56.6 Q20.6 55.4 22 55.4 L26.4 55.4 Q27.4 55.4 27.4 57 L27.4 59.4 Q27.4 60.4 26.2 60.4 L21.8 60.4 Q20.6 60.4 20.6 59.2 Z" fill="${c.shoe}"/>
+    <path d="M28.6 57 Q28.6 55.4 29.6 55.4 L34 55.4 Q35.4 55.4 35.4 56.6 L35.4 59.2 Q35.4 60.4 34.2 60.4 L29.8 60.4 Q28.6 60.4 28.6 59.4 Z" fill="${c.shoe}"/>
+    <path d="M20.5 43 L35.5 43 L39.6 52.6 Q28 55 16.4 52.6 Z" fill="${c.skirt}"/>
+  </g>
+  <path d="M20.5 43 L35.5 43 L39.6 52.6 Q28 55 16.4 52.6 Z" fill="url(#shade)"/>
+  <path d="M24.2 44 L22.6 53 M28 44 L28 54 M31.8 44 L33.4 53" stroke="#000" stroke-opacity=".18" stroke-width=".7"/>
+  <path d="M17 52 Q28 54.3 39 52" fill="none" stroke="${c.trim}" stroke-width="1.3"/>
+  <path d="M22.6 56.4 L25 56.4 M30.6 56.4 L33 56.4" stroke="#fff" stroke-opacity=".6" stroke-width=".8" stroke-linecap="round"/>
+  <g stroke="${LINE}" stroke-width=".8" stroke-linejoin="round">
+    <rect x="15.8" y="37.6" width="5" height="9.2" rx="2.5" fill="${c.top}"/>
+    <rect x="35.2" y="37.6" width="5" height="9.2" rx="2.5" fill="${c.top}"/>
+    <circle cx="18.3" cy="47.4" r="2" fill="#ffe6d6"/>
+    <circle cx="37.7" cy="47.4" r="2" fill="#ffe6d6"/>
+    <path d="M20 38.6 Q20 37 21.6 37 L34.4 37 Q36 37 36 38.6 L36 45.6 L20 45.6 Z" fill="${c.top}"/>
+  </g>
+  <path d="M20 38.6 Q20 37 21.6 37 L34.4 37 Q36 37 36 38.6 L36 45.6 L20 45.6 Z" fill="url(#shade)"/>
+  ${c.chest}
+  <circle cx="28" cy="22" r="17" fill="url(#hairB)" stroke="${LINE}" stroke-width=".9"/>
+  <ellipse cx="28" cy="25.5" rx="13" ry="12" fill="url(#skinG)" stroke="#c98a7a" stroke-width=".5"/>
+  ${eye(22.3, -1)}${eye(33.7, 1)}
+  <ellipse cx="18.4" cy="32.4" rx="2.4" ry="1.3" fill="#ff8fab" opacity=".6"/>
+  <ellipse cx="37.6" cy="32.4" rx="2.4" ry="1.3" fill="#ff8fab" opacity=".6"/>
+  <path d="M26.5 33 Q28 35.2 29.5 33 Z" fill="#c2455e" stroke="#8a2a40" stroke-width=".5" stroke-linejoin="round"/>
+  <g stroke="${LINE}" stroke-width=".9" stroke-linejoin="round">
+    <path d="M11.5 26 Q11 7 28 6 Q45 7 44.5 26 Q42 19.5 36 21 Q33 15.5 28.5 20.6 Q24 15.5 20 21 Q14 19.5 11.5 26 Z" fill="url(#hairG)"/>
+    <path d="M11.5 21 Q9.5 34 13.5 41 L16.5 26 Z M44.5 21 Q46.5 34 42.5 41 L39.5 26 Z" fill="url(#hairG)"/>
+  </g>
+  <path d="M21.5 13 Q20.4 16.5 20.6 20 M28.4 11 Q28.6 15 28.5 19.6 M34.6 13 Q35.6 16.5 35.4 20" fill="none" stroke="${c.hairDark}" stroke-width=".6" opacity=".7"/>
+  <path d="M16 12.2 Q28 5.4 40 12.2" fill="none" stroke="${c.hairLight}" stroke-width="1.8" stroke-linecap="round" opacity=".85"/>
+  <path d="M13.6 25 Q13.2 31 14.4 35.5" fill="none" stroke="${c.hairLight}" stroke-width=".9" opacity=".8"/>
+  <g stroke="${LINE}" stroke-width=".7" stroke-linejoin="round">${c.extra || ''}</g>
 </svg>`;
 }
 
+// 좀비도 같은 그림체(48x56 기준, 텍스처 144x168): 큰 머리, 한쪽 눈 X, 꿰맨 입
 function zombieSvg(c) {
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 88" width="144" height="176">
-  <ellipse cx="36" cy="84" rx="18" ry="4" fill="#000" opacity=".25"/>
-  <rect x="26" y="72" width="7" height="10" fill="${c.skin}"/>
-  <rect x="39" y="72" width="7" height="10" fill="${c.skin}"/>
-  <rect x="25" y="79" width="9" height="5" rx="2" fill="#333"/>
-  <rect x="38" y="79" width="9" height="5" rx="2" fill="#333"/>
-  <path d="M22 50 L50 50 L52 74 L20 74 Z" fill="${c.clothes}"/>
-  <path d="M33 50 L39 50 L36 62 Z" fill="${c.shirt}"/>
-  <path d="M35 52 L37 52 L38 62 L36 64 L34 62 Z" fill="${c.tie}"/>
-  <path d="M20 74 L24 70 L27 74 L31 70 L35 74 L40 70 L44 74 L48 70 L52 74 Z" fill="${c.clothes}"/>
-  <rect x="6" y="52" width="18" height="7" rx="3.5" fill="${c.clothes}"/>
-  <rect x="48" y="54" width="18" height="7" rx="3.5" fill="${c.clothes}"/>
-  <circle cx="6" cy="55.5" r="4.5" fill="${c.skin}"/>
-  <circle cx="66" cy="57.5" r="4.5" fill="${c.skin}"/>
-  <circle cx="36" cy="30" r="21" fill="${c.skin}"/>
-  <path d="M15 28 Q14 8 36 7 Q58 8 57 28 L52 20 L48 26 L43 17 L38 24 L33 16 L28 24 L24 18 L20 26 Z" fill="${c.hair}"/>
-  <rect x="44" y="14" width="14" height="5" rx="2" fill="#f2f2f2" transform="rotate(30 51 16)"/>
-  <circle cx="28" cy="32" r="6" fill="#fff"/>
-  <circle cx="28" cy="32" r="2.5" fill="${c.eye}"/>
-  <path d="M41 28 L49 36 M49 28 L41 36" stroke="#2f2f2f" stroke-width="2.6" stroke-linecap="round"/>
-  <path d="M27 44 Q31 40 36 44 Q41 40 46 44" fill="#6b2f3a" stroke="#4d1f28" stroke-width="1.5"/>
-  <path d="M31 43 L32 46 L33 43 M39 43 L40 46 L41 43" fill="#fff"/>
-  ${c.extra || ''}
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 56" width="144" height="168">
+  <defs>
+    <radialGradient id="zSkin" cx=".45" cy=".4" r=".65"><stop offset="0" stop-color="#ffffff" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></radialGradient>
+    <linearGradient id="shade" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient>
+  </defs>
+  <ellipse cx="24" cy="53.5" rx="11" ry="2.2" fill="#000" opacity=".22"/>
+  <g stroke="${LINE}" stroke-width=".8" stroke-linejoin="round">
+    <rect x="18" y="44" width="4.2" height="7" rx="1.5" fill="${c.skin}"/>
+    <rect x="25.8" y="44" width="4.2" height="7" rx="1.5" fill="${c.skin}"/>
+    <rect x="16.6" y="49" width="6.4" height="3.6" rx="1.5" fill="#3b3640"/>
+    <rect x="25" y="49" width="6.4" height="3.6" rx="1.5" fill="#3b3640"/>
+    <path d="M15 33 L33 33 L34 46 L31.5 43.6 L29 46 L26.5 43.6 L24 46 L21.5 43.6 L19 46 L16.5 43.6 L14 46 Z" fill="${c.clothes}"/>
+    <rect x="3.6" y="33.8" width="12.6" height="5" rx="2.5" fill="${c.clothes}"/>
+    <rect x="31.8" y="35.8" width="12.6" height="5" rx="2.5" fill="${c.clothes}"/>
+    <circle cx="4.4" cy="36.3" r="2.7" fill="${c.skin}"/>
+    <circle cx="43.6" cy="38.3" r="2.7" fill="${c.skin}"/>
+  </g>
+  <path d="M15 33 L33 33 L34 46 L14 46 Z" fill="url(#shade)"/>
+  <path d="M21 33 L27 33 L24 39 Z" fill="${c.shirt}" stroke="${LINE}" stroke-width=".6" stroke-linejoin="round"/>
+  <path d="M23.3 34 L24.7 34 L25.2 39.5 L24 41 L22.8 39.5 Z" fill="${c.tie}" stroke="${LINE}" stroke-width=".5" stroke-linejoin="round"/>
+  <circle cx="24" cy="19" r="15" fill="${c.skin}" stroke="${LINE}" stroke-width=".9"/>
+  <circle cx="24" cy="19" r="15" fill="url(#zSkin)"/>
+  <path d="M28 24 L31 26 M29.5 23 L29.5 27" stroke="#4f6e4b" stroke-width=".7" stroke-linecap="round"/>
+  <ellipse cx="13.6" cy="25.5" rx="2.3" ry="1.2" fill="#e06a8a" opacity=".35"/>
+  <path d="M9 18 Q9 3 24 3 Q39 3 39 18 L35.5 12 L32 16 L28.5 10 L25 15 L21.5 10 L18 15 L14 11 Z" fill="${c.hair}" stroke="${LINE}" stroke-width=".9" stroke-linejoin="round"/>
+  <path d="M14 7 Q24 1.6 34 7" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="1.4" stroke-linecap="round"/>
+  <rect x="29" y="6.5" width="10" height="3" rx="1" fill="#f6f2ee" stroke="${LINE}" stroke-width=".6" transform="rotate(25 34 8)"/>
+  <circle cx="18" cy="20.5" r="4.6" fill="#fff" stroke="${LINE}" stroke-width=".7"/>
+  <circle cx="18.6" cy="21.1" r="2.3" fill="${c.eye}"/>
+  <circle cx="19.5" cy="20" r=".9" fill="#fff"/>
+  <path d="M27 17.5 L32.5 23 M32.5 17.5 L27 23" stroke="#2f2a33" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M16 29 Q19.5 26.5 23 29 Q26.5 26.5 30 29 Q23 32 16 29 Z" fill="#6b2f3a" stroke="${LINE}" stroke-width=".8" stroke-linejoin="round"/>
+  <path d="M19 28.6 L19.7 30.2 L20.4 28.6 M26 28.6 L26.7 30.2 L27.4 28.6" fill="#fff"/>
+  <g stroke="${LINE}" stroke-width=".6" stroke-linejoin="round">${c.extra || ''}</g>
 </svg>`;
 }
 
@@ -102,37 +138,250 @@ const WEAPON_SVG = {
   <circle cx="15" cy="13" r="8" fill="#9b3bff" stroke="#f3d1ff" stroke-width="2"/>
   <circle cx="12" cy="10" r="2.5" fill="#fff" opacity=".8"/>
   <path d="M2 6 Q6 0 11 2 Q6 3 5 8 Z M28 6 Q24 0 19 2 Q24 3 25 8 Z" fill="#f5d76e"/>
+</svg>`,
+    weapon_lightning: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 80" width="60" height="160">
+  <rect x="13" y="22" width="4" height="56" rx="2" fill="#4a4a5e"/>
+  <rect x="12" y="58" width="6" height="12" rx="2" fill="#ffd93b"/>
+  <circle cx="15" cy="13" r="13" fill="#fff36b" opacity=".35"/>
+  <path d="M18 0 L7 15 L14 15 L10 27 L23 10 L16 10 Z" fill="#ffe14d" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/>
+</svg>`,
+    weapon_poison: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 80" width="60" height="160">
+  <rect x="13" y="24" width="4" height="54" rx="2" fill="#5a3a6e"/>
+  <rect x="12" y="58" width="6" height="12" rx="2" fill="#8fd16a"/>
+  <circle cx="15" cy="14" r="13" fill="#9be15d" opacity=".3"/>
+  <path d="M12 2 L18 2 L18 8 Q25 12 24 18 Q23 25 15 25 Q7 25 6 18 Q5 12 12 8 Z" fill="#b48be6" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/>
+  <path d="M7 17 Q15 14 23 17 Q23 24 15 24 Q7 24 7 17 Z" fill="#7ee04f"/>
+  <circle cx="12" cy="19" r="1.3" fill="#d9ffbf"/><circle cx="17" cy="21" r="1" fill="#d9ffbf"/>
+</svg>`,
+    weapon_wind: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 80" width="60" height="160">
+  <rect x="13" y="24" width="4" height="54" rx="2" fill="#7a5a3a"/>
+  <rect x="12" y="58" width="6" height="12" rx="2" fill="#3cb38a"/>
+  <circle cx="15" cy="13" r="13" fill="#9ff5da" opacity=".35"/>
+  <path d="M15 26 Q2 18 8 4 Q15 12 15 26 Z" fill="#5fd9a8" stroke="#fff" stroke-width="1.2"/>
+  <path d="M15 26 Q28 18 22 4 Q15 12 15 26 Z" fill="#8ff0c8" stroke="#fff" stroke-width="1.2"/>
+  <path d="M15 26 L15 8" stroke="#2f9e74" stroke-width="1"/>
+</svg>`,
+    weapon_star: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 80" width="60" height="160">
+  <rect x="13" y="24" width="4" height="54" rx="2" fill="#ffd0ea"/>
+  <rect x="12" y="58" width="6" height="12" rx="2" fill="#ff7ab8"/>
+  <circle cx="15" cy="14" r="14" fill="#ffb3ec" opacity=".4"/>
+  <path d="M15 1 L18.7 9.6 L28 10.2 L21 16.2 L23.3 25.3 L15 20.4 L6.7 25.3 L9 16.2 L2 10.2 L11.3 9.6 Z" fill="#ff9ad6" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>
+  <circle cx="15" cy="14" r="3" fill="#fff6a8"/>
+</svg>`,
+    weapon_time: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 80" width="60" height="160">
+  <rect x="13" y="24" width="4" height="54" rx="2" fill="#f5d76e"/>
+  <rect x="12" y="58" width="6" height="12" rx="2" fill="#25306b"/>
+  <circle cx="15" cy="13" r="14" fill="#6fb7ff" opacity=".35"/>
+  <circle cx="15" cy="13" r="10" fill="#eaf4ff" stroke="#f5d76e" stroke-width="2.4"/>
+  <path d="M15 13 L15 6.5 M15 13 L19.5 15" stroke="#25306b" stroke-width="1.6" stroke-linecap="round"/>
+  <circle cx="15" cy="13" r="1.3" fill="#25306b"/>
+  <path d="M15 2 L15 4 M15 22 L15 24 M4 13 L6 13 M24 13 L26 13" stroke="#25306b" stroke-width="1.2"/>
+</svg>`,
+    weapon_angel: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 80" width="60" height="160">
+  <rect x="13" y="22" width="4" height="56" rx="2" fill="#fff6dc"/>
+  <rect x="12" y="58" width="6" height="12" rx="2" fill="#f5c542"/>
+  <circle cx="15" cy="13" r="14" fill="#fff1a8" opacity=".5"/>
+  <path d="M15 22 Q3 20 1 8 Q8 10 15 16 Z M15 22 Q27 20 29 8 Q22 10 15 16 Z" fill="#fff" stroke="#e8c76a" stroke-width="1"/>
+  <ellipse cx="15" cy="6" rx="7" ry="2.4" fill="none" stroke="#f5c542" stroke-width="2"/>
+  <circle cx="15" cy="15" r="3.2" fill="#ffe680" stroke="#fff" stroke-width="1"/>
 </svg>`
 };
 
-const TOWER_TYPES = [
-    { key: 'apprentice', color: 0xffe066, name: '견습 마법소녀', cost: 100, range: 160, fireRate: 650, damage: 1, shot: 'shot_star',
-      desc: '기본', art: { hair: '#5c3d75', hairDark: '#4b3260', eye: '#8f5fd6', top: '#fff', collar: '#23306b', skirt: '#23306b', ribbon: '#e8344e', gem: '#ffd93b',
-        extra: '<path d="M47 16 L55 10 L55 22 Z M63 16 L55 10 L55 22 Z" fill="#ff6fa3"/>' } },
-    { key: 'ice', color: 0x7fd8ff, name: '빙결 마법소녀', cost: 175, range: 175, fireRate: 800, damage: 0.67, slow: 0.45, multi: 2, shot: 'shot_ice',
-      desc: '2마리 감속', art: { hair: '#bfe6ff', hairDark: '#8cc8ee', eye: '#2f8fd6', top: '#eaf6ff', collar: '#3a7bd5', skirt: '#3a7bd5', ribbon: '#7fd3ff', gem: '#9be7ff',
-        extra: '<path d="M30 12 L34 4 L38 12 L42 4 L46 12 L50 4 L54 12" fill="#e0f7ff" stroke="#7fc6e8" stroke-width="1"/>' } },
-    { key: 'fire', color: 0xff7a1a, name: '화염 마법소녀', cost: 250, range: 150, fireRate: 1000, damage: 3, splash: 75, shot: 'shot_fire',
-      desc: '광역', art: { hair: '#ff5a3c', hairDark: '#c93a22', eye: '#ffb02e', top: '#fff3e6', collar: '#b3261e', skirt: '#b3261e', ribbon: '#ffcc00', gem: '#ff7b00',
-        extra: '<path d="M54 10 Q64 8 66 18 Q60 14 56 18 Z" fill="#c93a22"/><circle cx="60" cy="14" r="3" fill="#ffcc00"/>' } },
-    { key: 'archmage', color: 0xc86bff, name: '대마법사', cost: 400, range: 230, fireRate: 380, damage: 3, shot: 'shot_arcane',
-      desc: '최강', art: { hair: '#f5d76e', hairDark: '#d9b443', eye: '#2bc48a', top: '#2b1f4a', collar: '#f5d76e', skirt: '#2b1f4a', ribbon: '#f5d76e', gem: '#c86bff',
-        extra: '<path d="M22 16 L40 -6 L58 16 Z" fill="#3a2a66" stroke="#f5d76e" stroke-width="1.5"/><ellipse cx="40" cy="16" rx="22" ry="4" fill="#3a2a66"/><circle cx="40" cy="4" r="2.5" fill="#f5d76e"/>' } }
+// ---------- 동물 귀 마법소녀 24명 ----------
+// 귀·꼬리는 왼쪽 것을 그리고 오른쪽은 거울로 뒤집음. 좌표는 chibiGirlSvg와 같은 56x64(위로 -10까지)
+const mirror = (s) => `${s}<g transform="translate(56 0) scale(-1 1)">${s}</g>`;
+const EARS = {
+    cat: (c, i) => mirror(`<path d="M11.5 15 L12 -1 L22 7.5 Z" fill="${c}"/><path d="M13.6 11.5 L14 3.2 L19.4 7.8 Z" fill="${i}" stroke="none"/>`),
+    fox: (c, i) => mirror(`<path d="M10 17 L9 -6 L23.5 7 Z" fill="${c}"/><path d="M12.5 13 L12 -0.5 L20 7.5 Z" fill="${i}" stroke="none"/>`),
+    bat: (c, i) => mirror(`<path d="M13 13 L4 -7 L23 6 Z" fill="${c}"/><path d="M14 10 L8 -2 L19.5 6.5 Z" fill="${i}" stroke="none"/>`),
+    rabbit: (c, i) => mirror(`<ellipse cx="17" cy="-2" rx="4.3" ry="12" transform="rotate(-14 17 -2)" fill="${c}"/><ellipse cx="17" cy="-1" rx="2.2" ry="8.5" transform="rotate(-14 17 -1)" fill="${i}" stroke="none"/>`),
+    alpaca: (c, i) => mirror(`<ellipse cx="12" cy="3" rx="3.2" ry="7.5" transform="rotate(-30 12 3)" fill="${c}"/><ellipse cx="12.3" cy="3.4" rx="1.5" ry="5" transform="rotate(-30 12.3 3.4)" fill="${i}" stroke="none"/>`),
+    dog: (c, i) => mirror(`<path d="M15 8 Q4 7 4.5 21 Q5 28 10.5 26 Q12 18 17 11 Z" fill="${c}"/><path d="M13 11 Q7 12 7.3 20 Q8 23.5 10 22.5 Q11 17 14 12.5 Z" fill="${i}" stroke="none"/>`),
+    round: (c, i) => mirror(`<circle cx="13" cy="8" r="5.6" fill="${c}"/><circle cx="13.4" cy="8.4" r="3" fill="${i}" stroke="none"/>`),
+    sheep: (c, i) => mirror(`<path d="M15 9 Q5 4 5 13 Q5 19.5 11.5 18 Q8.5 13.5 12.5 13 Q13.5 15 15.5 13 Z" fill="${c}"/><ellipse cx="9" cy="20" rx="4" ry="2.2" transform="rotate(20 9 20)" fill="${i}"/>`),
+    deer: (c, i) => mirror(`<path d="M17 8 L13 -5 M14.6 -0.5 L9.5 -2.5 M15.6 3.5 L19.5 -3" fill="none" stroke="${LINE}" stroke-width="3.2" stroke-linecap="round"/><path d="M17 8 L13 -5 M14.6 -0.5 L9.5 -2.5 M15.6 3.5 L19.5 -3" fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round"/><ellipse cx="9.5" cy="12" rx="4.5" ry="2.4" transform="rotate(-25 9.5 12)" fill="${i}"/>`),
+    owl: (c) => mirror(`<path d="M14 11 L9 -3 L16.5 3.5 L20 7 Z" fill="${c}"/>`),
+    squirrel: (c, i) => mirror(`<path d="M12 14 L12.5 0 L14.5 -4 L16 0.5 L21.5 8 Z" fill="${c}"/><path d="M14 10.5 L14.4 3 L18.5 8 Z" fill="${i}" stroke="none"/>`),
+    dragon: (c, i) => mirror(`<path d="M18 7.5 Q14 -2 7 -5 Q12 1 14 9.5 Z" fill="${c}"/><path d="M12.5 13 L6 9 L13 9.5 Z" fill="${i}"/>`),
+    tiger: (c, i) => mirror(`<circle cx="13" cy="8" r="5.4" fill="${c}"/><circle cx="13.4" cy="8.4" r="2.8" fill="${i}" stroke="none"/><path d="M10 5 L12.5 6.5" stroke="#3a2340" stroke-width=".9"/>`),
+    none: () => ''
+};
+// 꼬리: 몸 뒤 오른쪽
+const TAILS = {
+    cat: (c) => `<path d="M37 50 Q50 53 49 41 Q48.5 34 52 31 L53.6 32.6 Q50.6 35.2 51.1 41 Q52.2 55.5 37 52.6 Z" fill="${c}"/>`,
+    fox: (c, t) => `<path d="M36 51 Q53 55 54 38 Q54 29 48 27 Q50.5 38 44 42 Q40 46 36 46 Z" fill="${c}"/><path d="M54 38 Q54 29 48 27 Q51.8 33 50 38.5 Z" fill="${t}"/>`,
+    nine: (c, t) => [-28, 0, 28].map(a => `<g transform="rotate(${a} 38 50)"><path d="M36 51 Q52 54 53 39 Q53 31 48 29 Q50 38 44 42 Q40 46 36 46 Z" fill="${c}"/><path d="M53 39 Q53 31 48 29 Q51.2 34 49.6 39 Z" fill="${t}"/></g>`).join(''),
+    puff: (c) => `<circle cx="38.5" cy="50.5" r="3.6" fill="${c}"/>`,
+    dog: (c) => `<path d="M37 49 Q47 49 46.5 41 Q46 36.5 42 38 L43 40 Q44.6 40 44.6 42 Q44.6 47 37 46.5 Z" fill="${c}"/>`,
+    round: (c) => `<circle cx="38.5" cy="51" r="2.9" fill="${c}"/>`,
+    squirrel: (c) => `<path d="M36 52 Q55 55 53 36 Q51 25 42 29 Q49 33 47 42 Q45 48 36 48 Z" fill="${c}"/>`,
+    stripe: (c, t) => `<path d="M37 50 Q50 53 49 41 Q48.5 34 52 31 L53.6 32.6 Q50.6 35.2 51.1 41 Q52.2 55.5 37 52.6 Z" fill="${c}"/><path d="M42 51 L43 53.5 M47 49 L49.5 50 M50 43 L52.6 43" stroke="${t}" stroke-width="1.4"/>`,
+    raccoon: (c, t) => `<path d="M36 51 Q52 55 52 42 Q52 37 49 35 Q49.5 43 44 45.5 Q40 47 36 47 Z" fill="${c}"/><path d="M42 47.2 L43.5 52.5 M46.6 45 L49 50.5 M49.5 40.5 L52 43" stroke="${t}" stroke-width="1.6"/>`,
+    dragon: (c) => `<path d="M36 52 Q50 57 55 45 L51 46.6 Q46 51 38 48 Z" fill="${c}"/><path d="M44 50.4 L45 47.6 L47 49.8 M49.6 48.6 L51.6 46 L52.4 48.6" fill="none" stroke="#f5d76e" stroke-width="1"/>`,
+    feather: (c) => `<path d="M36 50 L46 48 L44 51 L47 52 L37 53 Z" fill="${c}"/>`,
+    none: () => ''
+};
+const HAIR_BACK = {
+    long: (d) => `<path d="M11 20 Q8 44 12 55 L44 55 Q48 44 45 20 Z" fill="${d}"/>`,
+    twin: (d) => `<path d="M10 15 Q1 30 6 47 Q9 52 12 47 Q9 34 14 22 Z M46 15 Q55 30 50 47 Q47 52 44 47 Q47 34 42 22 Z" fill="${d}"/>`,
+    pony: (d) => `<path d="M36 7 Q53 4 51 22 Q50 36 42 44 Q46 30 43 18 Q41 11 36 7 Z" fill="${d}"/>`,
+    short: () => ''
+};
+const chestDefault = (col, rib) => `<path d="M20 37 L28 41 L36 37 L36 39 L28 43 L20 39 Z" fill="${col}"/><path d="M25.8 41.5 L28 43.5 L30.2 41.5 L29.4 46 L28 44.8 L26.6 46 Z" fill="${rib}"/>`;
+
+// 속성(el) → 무기 그림, 공격 탄, 공격 소리
+const ELEMENTS = {
+    basic: ['apprentice', 'shot_star', 'apprentice'], ice: ['ice', 'shot_ice', 'ice'], fire: ['fire', 'shot_fire', 'fire'],
+    bolt: ['lightning', 'shot_bolt', 'lightning'], poison: ['poison', 'shot_poison', 'poison'], wind: ['wind', 'shot_wind', 'wind'],
+    star: ['star', 'shot_star', 'apprentice'], arcane: ['archmage', 'shot_arcane', 'archmage'], time: ['time', 'shot_time', 'time'],
+    holy: ['angel', 'shot_holy', 'angel']
+};
+// 등급: 0 일반, 1 희귀, 2 영웅, 3 전설, 4 신화
+const GRADES = [
+    { name: '일반', color: '#e6e6e6', hex: 0xcfd6e0 },
+    { name: '희귀', color: '#6fc3ff', hex: 0x4fb0ff },
+    { name: '영웅', color: '#c890ff', hex: 0xb06bff },
+    { name: '전설', color: '#ffb347', hex: 0xff9a1f },
+    { name: '신화', color: '#ff6b9a', hex: 0xff3d7f }
 ];
 
+// 능력: slow(감속)+multi(동시 공격 수), splash(범위), chain(번개 연쇄), poison(초당 독 = 데미지×값, 4초),
+// knock(밀기), buff+support(공격 안 하고 주변 공격 간격 ×값), stun(기절 ms), crit(치명타 확률, 2.5배), gold(처치 시 추가 골드)
+function girl(key, name, grade, el, stats, look) {
+    const [weapon, shot, sfx] = ELEMENTS[el];
+    const [earShape, earCol, earIn] = look.ears;
+    const [tailShape, tailCol, tailTip] = look.tail;
+    const art = { ...look,
+        back: HAIR_BACK[look.hb || 'short'](look.hairDark) + (look.back || ''),
+        chest: look.chest || chestDefault(look.skirt, look.rib || look.eye),
+        ears: EARS[earShape](earCol, earIn),
+        tail: TAILS[tailShape](tailCol, tailTip) };
+    return { key, name, grade, el, weapon, shot, sfx, color: look.glow, ...stats, art };
+}
+
+const TOWER_TYPES = [
+    // ----- 일반 -----
+    girl('cat', '고양이 견습생', 0, 'basic', { range: 155, fireRate: 700, damage: 1, desc: '기본 마법' },
+        { glow: 0xffe066, hair: '#b38be6', hairDark: '#8a63c4', hairLight: '#e2ccff', eye: '#7a4fd6', eyeLight: '#c9a8ff', top: '#ffffff', skirt: '#2f3c8a', trim: '#ffffff', shoe: '#5a3324', rib: '#ff4f7a',
+          hb: 'twin', ears: ['cat', '#8a63c4', '#ffc2d8'], tail: ['cat', '#8a63c4'] }),
+    girl('rabbit', '토끼 마법소녀', 0, 'basic', { range: 140, fireRate: 420, damage: 0.6, desc: '빠른 연속 공격' },
+        { glow: 0xffb3dc, hair: '#ffc2dc', hairDark: '#e88ab4', hairLight: '#fff0f6', eye: '#ff5fa8', eyeLight: '#ffc2e2', top: '#ffffff', skirt: '#ff7ab8', trim: '#ffffff', shoe: '#ff7ab8',
+          hb: 'short', ears: ['rabbit', '#ffffff', '#ffb3cc'], tail: ['puff', '#ffffff'] }),
+    girl('puppy', '강아지 마법소녀', 0, 'ice', { range: 150, fireRate: 800, damage: 0.6, slow: 0.5, desc: '얼음 감속' },
+        { glow: 0x7fd8ff, hair: '#e8c39a', hairDark: '#b88a5a', hairLight: '#fff0dc', eye: '#3a8fd6', eyeLight: '#9fd8ff', top: '#eaf6ff', skirt: '#7cc4f0', trim: '#ffffff', shoe: '#4a6c9a',
+          hb: 'long', ears: ['dog', '#b88a5a', '#8a6038'], tail: ['dog', '#e8c39a'] }),
+    girl('hamster', '햄스터 마법소녀', 0, 'basic', { range: 150, fireRate: 750, damage: 0.8, gold: 2, desc: '처치하면 골드 +2' },
+        { glow: 0xffc070, hair: '#ffb870', hairDark: '#e08a3a', hairLight: '#fff0d8', eye: '#8a4a1a', eyeLight: '#e0a060', top: '#ffffff', skirt: '#e0703a', trim: '#ffe08a', shoe: '#8a4a1a',
+          hb: 'short', ears: ['round', '#ffb870', '#ffd6e0'], tail: ['round', '#ffb870'] }),
+    girl('chick', '병아리 마법소녀', 0, 'fire', { range: 140, fireRate: 1000, damage: 0.9, splash: 42, desc: '작은 폭발' },
+        { glow: 0xffd000, hair: '#ffe45c', hairDark: '#e0b000', hairLight: '#fffbd0', eye: '#e08a00', eyeLight: '#ffe08a', top: '#ffffff', skirt: '#ffb000', trim: '#ffffff', shoe: '#ff8a00',
+          hb: 'short', ears: ['none'], tail: ['feather', '#ffe45c'],
+          extra: '<path d="M26 7 Q24 -2 28 -4 Q27.5 1 30.5 -3 Q30.5 2 31.5 7 Z" fill="#ffe45c"/>' }),
+    girl('squirrel', '다람쥐 마법소녀', 0, 'arcane', { range: 210, fireRate: 1000, damage: 1.3, desc: '먼 거리 저격' },
+        { glow: 0xc8784a, hair: '#c8784a', hairDark: '#8a4a2a', hairLight: '#f0c8a0', eye: '#2f8a4a', eyeLight: '#9fe0a8', top: '#fff6e0', skirt: '#5a7a3a', trim: '#ffffff', shoe: '#5a3a24',
+          hb: 'pony', ears: ['squirrel', '#8a4a2a', '#f0c8a0'], tail: ['squirrel', '#c8784a'] }),
+    // ----- 희귀 -----
+    girl('fox', '여우 불꽃술사', 1, 'fire', { range: 155, fireRate: 950, damage: 2.6, splash: 65, desc: '불꽃 폭발' },
+        { glow: 0xff7a1a, hair: '#ff7a3c', hairDark: '#c2401e', hairLight: '#ffd0a8', eye: '#ff9a1f', eyeLight: '#ffe08a', top: '#ff8a3d', skirt: '#3a2630', trim: '#ffd04d', shoe: '#ffffff', rib: '#ffd04d',
+          hb: 'long', ears: ['fox', '#ff7a3c', '#ffffff'], tail: ['fox', '#ff7a3c', '#ffffff'] }),
+    girl('snowfox', '북극여우 마법소녀', 1, 'ice', { range: 170, fireRate: 800, damage: 1.6, slow: 0.5, multi: 2, desc: '2마리 감속' },
+        { glow: 0x7fd8ff, hair: '#f0f6ff', hairDark: '#b8c8e0', hairLight: '#ffffff', eye: '#2f8fd6', eyeLight: '#8fd8ff', top: '#f4fbff', skirt: '#7cc4f0', trim: '#ffffff', shoe: '#4a6c9a',
+          hb: 'long', ears: ['fox', '#f0f6ff', '#cfe6ff'], tail: ['fox', '#f0f6ff', '#cfe6ff'],
+          extra: '<path d="M39 8 L39 16 M35.5 10 L42.5 14 M42.5 10 L35.5 14" stroke="#5ec8ff" stroke-width="1.3" stroke-linecap="round"/>' }),
+    girl('sheep', '양 번개술사', 1, 'bolt', { range: 165, fireRate: 900, damage: 2.4, chain: 2, desc: '2마리 연쇄 번개' },
+        { glow: 0xffe14d, hair: '#fff8e8', hairDark: '#e0d0b0', hairLight: '#ffffff', eye: '#e08a00', eyeLight: '#ffe08a', top: '#ffffff', skirt: '#3a3f6b', trim: '#ffe14d', shoe: '#3a3f6b', rib: '#ffe14d',
+          hb: 'short', ears: ['sheep', '#e8c890', '#fff8e8'], tail: ['puff', '#fff8e8'],
+          extra: '<path d="M40 6 L36.5 12 L39 12 L37 17.5 L42.5 10.5 L40 10.5 L42 6 Z" fill="#ffe14d"/>' }),
+    girl('raccoon', '너구리 독술사', 1, 'poison', { range: 160, fireRate: 850, damage: 1.4, poison: 1.6, desc: '독 지속 피해' },
+        { glow: 0x9be15d, hair: '#9a9aa8', hairDark: '#5a5a68', hairLight: '#d8d8e0', eye: '#8b3bd6', eyeLight: '#d6a8ff', top: '#4b2a5e', skirt: '#2e1f3a', trim: '#9be15d', shoe: '#2e1f3a', rib: '#9be15d',
+          hb: 'short', ears: ['round', '#5a5a68', '#d8d8e0'], tail: ['raccoon', '#9a9aa8', '#4a4a58'] }),
+    girl('deer', '사슴 바람술사', 1, 'wind', { range: 155, fireRate: 1000, damage: 2, knock: 45, desc: '뒤로 밀쳐내기' },
+        { glow: 0x7ff0c8, hair: '#d8a878', hairDark: '#a8784a', hairLight: '#fff0dc', eye: '#1f9e78', eyeLight: '#8ff0c8', top: '#ffffff', skirt: '#3cb38a', trim: '#ffffff', shoe: '#2f7d63',
+          hb: 'pony', ears: ['deer', '#f5e6c8', '#d8a878'], tail: ['puff', '#ffffff'] }),
+    girl('bear', '곰 마법소녀', 1, 'basic', { range: 150, fireRate: 650, damage: 2.4, crit: 0.25, desc: '치명타 25%' },
+        { glow: 0xff8fab, hair: '#a8683a', hairDark: '#6a3a1a', hairLight: '#e0b088', eye: '#c22f4a', eyeLight: '#ff9ab0', top: '#ffffff', skirt: '#c22f4a', trim: '#ffffff', shoe: '#6a3a1a',
+          hb: 'twin', ears: ['round', '#6a3a1a', '#e0b088'], tail: ['round', '#a8683a'] }),
+    // ----- 영웅 -----
+    girl('wolf', '늑대 마법검사', 2, 'basic', { range: 145, fireRate: 450, damage: 5, crit: 0.3, desc: '빠른 공격 · 치명타 30%' },
+        { glow: 0xc8d0e8, hair: '#8a96b0', hairDark: '#4a5470', hairLight: '#d8e0f0', eye: '#ffcc00', eyeLight: '#fff0a0', top: '#2b2f45', skirt: '#1b1f30', trim: '#c8d0e8', shoe: '#1b1f30',
+          hb: 'long', ears: ['fox', '#4a5470', '#d8e0f0'], tail: ['fox', '#8a96b0', '#d8e0f0'] }),
+    girl('panda', '판다 마법소녀', 2, 'time', { range: 165, fireRate: 850, damage: 5, stun: 500, desc: '맞으면 잠깐 기절' },
+        { glow: 0x9fb4ff, hair: '#f4f4f4', hairDark: '#c8c8c8', hairLight: '#ffffff', eye: '#3a6fd6', eyeLight: '#a8d0ff', top: '#ffffff', skirt: '#25306b', trim: '#f5d76e', shoe: '#222222', rib: '#f5d76e',
+          hb: 'twin', ears: ['round', '#222222', '#555555'], tail: ['round', '#ffffff'] }),
+    girl('owl', '부엉이 대마법사', 2, 'arcane', { range: 240, fireRate: 500, damage: 6, desc: '먼 거리 · 빠른 공격' },
+        { glow: 0xc86bff, hair: '#a88a6a', hairDark: '#6a5038', hairLight: '#e8d8c0', eye: '#ffb000', eyeLight: '#ffe680', top: '#3a2a66', skirt: '#2b1f4a', trim: '#f5d76e', shoe: '#2b1f4a', rib: '#c86bff',
+          hb: 'long', back: '<path d="M14 36 L42 36 L46 56 L10 56 Z" fill="#5b2a8a"/>', ears: ['owl', '#6a5038'], tail: ['feather', '#a88a6a'] }),
+    girl('tiger', '호랑이 폭염술사', 2, 'fire', { range: 160, fireRate: 1000, damage: 7, splash: 80, desc: '큰 폭발' },
+        { glow: 0xff7a1a, hair: '#ffa040', hairDark: '#d06010', hairLight: '#ffe0b0', eye: '#2bc48a', eyeLight: '#9dffd6', top: '#ffffff', skirt: '#222222', trim: '#ffa040', shoe: '#222222',
+          hb: 'long', ears: ['tiger', '#ffa040', '#ffffff'], tail: ['stripe', '#ffa040', '#3a2340'],
+          extra: '<path d="M24 8 L25 12 M28 7 L28 11.5 M32 8 L31 12" stroke="#3a2340" stroke-width="1.1" stroke-linecap="round"/>' }),
+    girl('bat', '박쥐 독술사', 2, 'poison', { range: 170, fireRate: 900, damage: 3.5, poison: 2, multi: 2, desc: '2마리에게 독' },
+        { glow: 0xb06bff, hair: '#5a3a7a', hairDark: '#2e1a46', hairLight: '#a88ad0', eye: '#e0304a', eyeLight: '#ff9aa8', top: '#2e1a46', skirt: '#1a0f2a', trim: '#e0304a', shoe: '#1a0f2a', rib: '#e0304a',
+          hb: 'short', ears: ['bat', '#2e1a46', '#a88ad0'], tail: ['none'],
+          back: '<path d="M18 40 Q4 30 2 18 Q7 22 9 20 Q9 25 13 25 Q12 30 18 34 Z M38 40 Q52 30 54 18 Q49 22 47 20 Q47 25 43 25 Q44 30 38 34 Z" fill="#2e1a46"/>' }),
+    girl('alpaca', '알파카 별빛술사', 2, 'star', { range: 165, fireRate: 0, damage: 0, buff: 0.75, support: true, desc: '주변 공격 속도 +33%' },
+        { glow: 0xffb3ec, hair: '#fff2e0', hairDark: '#e0c8a8', hairLight: '#ffffff', eye: '#ff5fa8', eyeLight: '#ffc2e2', top: '#fff0f8', skirt: '#ff7ab8', trim: '#ffffff', shoe: '#ff7ab8', rib: '#ffe066',
+          hb: 'long', ears: ['alpaca', '#fff2e0', '#ffd0e0'], tail: ['puff', '#fff2e0'],
+          extra: '<path d="M40 4 L41.2 6.8 L44 7 L41.9 8.9 L42.5 11.6 L40 10.2 L37.5 11.6 L38.1 8.9 L36 7 L38.8 6.8 Z" fill="#ffe066"/>' }),
+    // ----- 전설 -----
+    girl('ninetail', '구미호', 3, 'fire', { range: 180, fireRate: 900, damage: 14, splash: 70, multi: 3, desc: '3마리에게 불꽃 폭발' },
+        { glow: 0xff5a3c, hair: '#fff6e8', hairDark: '#e8c890', hairLight: '#ffffff', eye: '#e0302a', eyeLight: '#ffb0a0', top: '#ffffff', skirt: '#c22030', trim: '#f5d76e', shoe: '#c22030', rib: '#c22030',
+          hb: 'long', ears: ['fox', '#fff6e8', '#ffb0b0'], tail: ['nine', '#fff6e8', '#ffb070'] }),
+    girl('blackcat', '흑묘 시간술사', 3, 'time', { range: 200, fireRate: 700, damage: 14, stun: 500, multi: 2, desc: '2마리 기절' },
+        { glow: 0x6fb7ff, hair: '#3a3448', hairDark: '#1e1a28', hairLight: '#8a80a8', eye: '#ffd000', eyeLight: '#fff3a0', top: '#25306b', skirt: '#1b2148', trim: '#f5d76e', shoe: '#1b2148', rib: '#f5d76e',
+          hb: 'long', back: '<path d="M14 36 L42 36 L45 54 L11 54 Z" fill="#1b2148"/>', ears: ['cat', '#1e1a28', '#8a80a8'], tail: ['cat', '#2a2438'],
+          extra: '<circle cx="40" cy="9" r="4.2" fill="#eaf4ff"/><path d="M40 9 L40 6.4 M40 9 L42 10" stroke="#25306b" stroke-width=".7" stroke-linecap="round"/><circle cx="40" cy="9" r="4.2" fill="none" stroke="#f5d76e" stroke-width="1"/>' }),
+    girl('dragon', '용의 마법소녀', 3, 'bolt', { range: 190, fireRate: 800, damage: 15, chain: 4, desc: '4마리 연쇄 번개' },
+        { glow: 0x4ac0a0, hair: '#4ac0a0', hairDark: '#1f7a68', hairLight: '#b8ffe8', eye: '#ff5a2a', eyeLight: '#ffc08a', top: '#ffffff', skirt: '#1f7a68', trim: '#f5d76e', shoe: '#1f7a68', rib: '#f5d76e',
+          hb: 'long', ears: ['dragon', '#f5d76e', '#4ac0a0'], tail: ['dragon', '#4ac0a0'] }),
+    girl('unicorn', '유니콘 별빛술사', 3, 'star', { range: 200, fireRate: 0, damage: 0, buff: 0.6, support: true, desc: '주변 공격 속도 +67%' },
+        { glow: 0xe8b8ff, hair: '#ffd6f4', hairDark: '#c8a8f0', hairLight: '#ffffff', eye: '#b06bff', eyeLight: '#e8c8ff', top: '#ffffff', skirt: '#c8a8f0', trim: '#ffffff', shoe: '#c8a8f0', rib: '#7fd8ff',
+          hb: 'long', ears: ['cat', '#ffffff', '#ffd6f4'], tail: ['fox', '#ffd6f4', '#a8e0ff'],
+          extra: '<path d="M26.4 5 L28 -9 L29.6 5 Z" fill="#fff6c8"/><path d="M26.8 1 L29.2 0 M27.2 -3 L28.9 -4" stroke="#f5c542" stroke-width=".7"/>' }),
+    // ----- 신화 -----
+    girl('qilin', '기린 신수', 4, 'bolt', { range: 220, fireRate: 600, damage: 32, chain: 4, stun: 400, desc: '4마리 연쇄 번개 + 기절' },
+        { glow: 0xffd000, hair: '#ffe07a', hairDark: '#d9a93a', hairLight: '#fff6c8', eye: '#e0302a', eyeLight: '#ffb0a0', top: '#c22030', skirt: '#7a1020', trim: '#f5d76e', shoe: '#7a1020', rib: '#f5d76e',
+          hb: 'long', ears: ['dragon', '#f5d76e', '#ffe07a'], tail: ['dragon', '#ffe07a'],
+          extra: '<path d="M26.6 5 L28 -8 L29.4 5 Z" fill="#f5d76e"/><path d="M28 -8 Q25 -12 28 -15 Q27.5 -12 30 -11 Q29 -9 28 -8 Z" fill="#ff7a1a" stroke="none"/>' }),
+    girl('moonrabbit', '달토끼 여신', 4, 'holy', { range: 260, fireRate: 450, damage: 50, splash: 70, crit: 0.3, desc: '성스러운 폭발 · 치명타 30%' },
+        { glow: 0xfff1a8, hair: '#f4f0ff', hairDark: '#c0b8e8', hairLight: '#ffffff', eye: '#5a6fd6', eyeLight: '#c0d0ff', top: '#ffffff', skirt: '#2b2f6b', trim: '#f5d76e', shoe: '#2b2f6b', rib: '#f5d76e',
+          hb: 'long', ears: ['rabbit', '#ffffff', '#e0d8ff'], tail: ['puff', '#ffffff'],
+          extra: '<path d="M38 2 A6 6 0 1 0 44 10 A4.6 4.6 0 1 1 38 2 Z" fill="#ffe680"/>' })
+];
+// 소환하면 나오는 등급 확률(%): 일반 85, 희귀 13, 영웅 2. 그 위는 합성으로만
+const SUMMON_ODDS = [85, 13, 2, 0, 0];
+
 const ENEMY_TYPES = {
-    walker: { name: '좀비 학생', hp: 2, speed: 85, reward: 10, scale: 0.38,
+    walker: { name: '좀비 학생', desc: '가장 흔한 좀비', hp: 2, speed: 85, reward: 10, scale: 0.38,
         art: { skin: '#a8d5a2', clothes: '#3e4a5c', shirt: '#e9e9e9', tie: '#7a2a2a', hair: '#5a4636', eye: '#c33' } },
-    runner: { name: '육상부 좀비', hp: 1, speed: 155, reward: 10, scale: 0.34,
+    runner: { name: '육상부 좀비', desc: '아주 빨라요', hp: 1, speed: 155, reward: 10, scale: 0.34,
         art: { skin: '#b8dca0', clothes: '#d94848', shirt: '#fff', tie: '#fff', hair: '#2e2e2e', eye: '#c33',
-            extra: '<rect x="16" y="16" width="40" height="4" rx="2" fill="#fff"/>' } },
-    tank: { name: '유도부 좀비', hp: 7, speed: 55, reward: 25, scale: 0.5,
+            extra: '<rect x="9.5" y="9" width="29" height="3" rx="1.5" fill="#fff"/>' } },
+    tank: { name: '유도부 좀비', desc: '튼튼하고 느려요', hp: 7, speed: 55, reward: 25, scale: 0.5,
         art: { skin: '#8fbf8a', clothes: '#f4f4f4', shirt: '#f4f4f4', tie: '#222', hair: '#1f1f1f', eye: '#c33',
-            extra: '<rect x="20" y="62" width="32" height="4" fill="#222"/>' } },
-    boss: { name: '좀비 교감선생님', hp: 40, speed: 40, reward: 100, scale: 0.75,
+            extra: '<rect x="14.5" y="42" width="19" height="2.5" fill="#222"/>' } },
+    // 방송부: 주변 좀비를 빠르게(haste) / 양호교사: 주변 좀비 체력 회복(heal) / 수영부: 감속 안 됨(noSlow)
+    swimmer: { name: '수영부 좀비', desc: '얼음 감속이 안 통해요', hp: 2, speed: 115, reward: 12, scale: 0.36, noSlow: true,
+        art: { skin: '#a8d5c8', clothes: '#1f3f7a', shirt: '#1f3f7a', tie: '#1f3f7a', hair: '#2f6fd6', eye: '#c33',
+            extra: '<path d="M8.6 18 Q8.6 3 24 3 Q39.4 3 39.4 18 Q24 11 8.6 18 Z" fill="#2f6fd6"/><path d="M10 13.5 Q24 9.5 38 13.5" fill="none" stroke="#222" stroke-width="1.2"/><circle cx="18" cy="12.4" r="2.6" fill="#9be7ff"/><circle cx="30" cy="12.4" r="2.6" fill="#9be7ff"/>' } },
+    broadcaster: { name: '방송부 좀비', desc: '주변 좀비를 빠르게 해요', hp: 2, speed: 85, reward: 12, scale: 0.38, haste: true,
+        art: { skin: '#b5d6a0', clothes: '#5a3e7a', shirt: '#fff', tie: '#e84a5f', hair: '#3d2b22', eye: '#c33',
+            extra: '<path d="M9.5 19 Q9.5 3.5 24 3.5 Q38.5 3.5 38.5 19" fill="none" stroke="#333" stroke-width="2"/><rect x="6.5" y="15.5" width="5" height="8" rx="2" fill="#e84a5f"/><rect x="36.5" y="15.5" width="5" height="8" rx="2" fill="#e84a5f"/><path d="M9 23 Q11 30 15.5 30.5" fill="none" stroke="#333" stroke-width="1.1"/><circle cx="16" cy="30.5" r="1.5" fill="#333"/>' } },
+    nurse: { name: '양호교사 좀비', desc: '2초마다 주변 좀비 체력 회복', hp: 4, speed: 70, reward: 15, scale: 0.4, heal: true,
+        art: { skin: '#a3cfa0', clothes: '#f4f4f4', shirt: '#cfe8ff', tie: '#cfe8ff', hair: '#6b4a3a', eye: '#c33',
+            extra: '<path d="M15 6.5 L33 6.5 L31 0.6 L17 0.6 Z" fill="#fff"/><path d="M23 1.4 h2 v1.4 h1.4 v2 h-1.4 v1.4 h-2 v-1.4 h-1.4 v-2 h1.4 Z" fill="#e33"/><path d="M20 38 h2 v2 h2 v2 h-2 v2 h-2 v-2 h-2 v-2 h2 Z" fill="#e33"/>' } },
+    boss: { name: '좀비 교감선생님', desc: '보스 · 튼튼해요 (학교 닿으면 체력 -5)', hp: 40, speed: 40, reward: 100, scale: 0.75, boss: true,
         art: { skin: '#9cc79a', clothes: '#4a3b2a', shirt: '#fff', tie: '#1f4fa8', hair: '#777', eye: '#ff2222',
-            extra: '<circle cx="28" cy="32" r="8" fill="none" stroke="#222" stroke-width="2"/><circle cx="45" cy="32" r="8" fill="none" stroke="#222" stroke-width="2"/><line x1="36" y1="32" x2="37" y2="32" stroke="#222" stroke-width="2"/>' } }
+            extra: '<circle cx="18" cy="20.5" r="5.4" fill="none" stroke="#222" stroke-width="1.3"/><circle cx="29.8" cy="20.3" r="5.4" fill="none" stroke="#222" stroke-width="1.3"/><path d="M23.4 20.4 L24.4 20.4" stroke="#222" stroke-width="1.3"/>' } },
+    pe: { name: '좀비 체육선생님', desc: '보스 · 빠르게 달려와요 (체력 -5)', hp: 30, speed: 70, reward: 100, scale: 0.72, boss: true,
+        art: { skin: '#a6cf96', clothes: '#d23a3a', shirt: '#fff', tie: '#d23a3a', hair: '#222', eye: '#ff2222',
+            extra: '<path d="M9.6 14 Q24 10 38.4 14 L38.4 16.6 Q24 12.6 9.6 16.6 Z" fill="#fff"/><path d="M5 35.2 L15 35.2 M33 37.2 L43 37.2" stroke="#fff" stroke-width="1"/><path d="M20 33 L24 37.5 L28 33" fill="none" stroke="#ffd93b" stroke-width="1"/><rect x="22.2" y="37.3" width="4.4" height="2.6" rx="1.2" fill="#ddd"/>' } },
+    principal: { name: '좀비 교장선생님', desc: '최종 보스 · 아주 튼튼해요 (체력 -8)', hp: 90, speed: 30, reward: 200, scale: 0.82, boss: true,
+        art: { skin: '#95bf93', clothes: '#22222e', shirt: '#fff', tie: '#a8323e', hair: '#95bf93', eye: '#ff2222',
+            extra: '<path d="M9.4 18 Q8.8 12 11.4 9.6 L13 17 Z M38.6 18 Q39.2 12 36.6 9.6 L35 17 Z" fill="#ddd"/><path d="M17 27 Q20.5 24.6 24 26.8 Q27.5 24.6 31 27 Q27.5 28.6 24 27.8 Q20.5 28.6 17 27 Z" fill="#e8e8e8"/><path d="M31 34 h3 v3 h-3 Z" fill="#f5d76e"/>' } }
 };
+// 보스 웨이브마다 나오는 보스 (웨이브 10·20·30·40·50)
+const BOSS_WAVES = { 10: ['boss'], 20: ['pe'], 30: ['principal'], 40: ['boss', 'pe'], 50: ['boss', 'pe', 'principal'] };
 
 const SCHOOL_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 200" width="320" height="400">
   <rect x="10" y="60" width="140" height="135" fill="#f3e6cf" stroke="#b89a6e" stroke-width="3"/>
@@ -156,7 +405,12 @@ function preloadAssets(scene) {
         shot_star: shotSvg('#fff6a8', '#ffb3ec'),
         shot_ice: shotSvg('#d8f6ff', '#4fc3ff'),
         shot_fire: shotSvg('#ffd04d', '#ff4a1c'),
-        shot_arcane: shotSvg('#f3d1ff', '#9b3bff')
+        shot_arcane: shotSvg('#f3d1ff', '#9b3bff'),
+        shot_bolt: shotSvg('#fffbd0', '#ffd000'),
+        shot_poison: shotSvg('#d9ffbf', '#6ccf3a'),
+        shot_wind: shotSvg('#ecfff8', '#3cd6a0'),
+        shot_time: shotSvg('#eaf4ff', '#3a6fd6'),
+        shot_holy: shotSvg('#ffffff', '#f5c542')
     };
     for (const t of TOWER_TYPES) art['tower_' + t.key] = chibiGirlSvg(t.art);
     Object.assign(art, WEAPON_SVG);
@@ -167,6 +421,7 @@ function preloadAssets(scene) {
         scene.load.image(key, 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg))));
     }
 }
+
 
 function canvasTexture(scene, key, w, h, draw) {
     if (scene.textures.exists(key)) return;
@@ -285,8 +540,13 @@ function makeFxTextures(scene) {
 }
 
 // 배경을 한 장의 이미지로 미리 그려 둠 (매 프레임 다시 그리지 않아서 가벼움)
-// paths: 길 여러 개(각각 [x,y] 꺾이는 점 목록), key: 맵마다 다른 텍스처 이름
-function bakeBackground(scene, paths, key) {
+// m: 픽셀 좌표 맵 { paths: 길 여러 개, slots: 마법소녀 칸, grass: 빈 풀밭 칸 }, key: 맵마다 다른 텍스처 이름
+// 넓은 가로 화면에서 맵 양옆이 비지 않게 좌우로 BG_MARGIN씩 더 그림 (맵 좌표는 그대로, 텍스처의 'map' 프레임 = 맵 부분)
+const BG_MARGIN = 360;
+function bakeBackground(scene, m, key) {
+    const S = 720, M = BG_MARGIN;
+    // 화면 밖에서 들어오는 길은 넓힌 끝까지 이어서 그림
+    const paths = m.paths.map(p => p.map(([x, y], i) => (i === 0 && x < 0 ? [-M - 40, y] : [x, y])));
     // 점 (x,y)가 어떤 길에서 r 안쪽인지 (장식이 길을 덮지 않게)
     const nearRoad = (x, y, r) => paths.some(points => points.slice(1).some(([x2, y2], i) => {
         const [x1, y1] = points[i];
@@ -294,34 +554,28 @@ function bakeBackground(scene, paths, key) {
         const t = Math.max(0, Math.min(1, ((x - x1) * (x2 - x1) + (y - y1) * (y2 - y1)) / len2));
         return Math.hypot(x - (x1 + t * (x2 - x1)), y - (y1 + t * (y2 - y1))) < r;
     }));
-    canvasTexture(scene, key, 1200, 600, (ctx) => {
+    canvasTexture(scene, key, S + 2 * M, S, (ctx) => {
+        ctx.translate(M, 0);
         let seed = 7;
         const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
         const between = (a, b) => a + rnd() * (b - a);
 
-        const grass = ctx.createLinearGradient(0, 60, 0, 600);
+        const grass = ctx.createLinearGradient(0, 0, 0, S);
         grass.addColorStop(0, '#9edb7c');
         grass.addColorStop(1, '#6fb556');
-        ctx.fillStyle = grass; ctx.fillRect(0, 0, 1200, 600);
+        ctx.fillStyle = grass; ctx.fillRect(-M, 0, S + 2 * M, S);
 
-        for (let i = 0; i < 12; i++) {
-            ctx.fillStyle = i % 2 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.03)';
-            ctx.fillRect(i * 100, 0, 100, 600);
+        // 잔디 체크무늬 (한 칸 80)
+        for (let i = -5; i < 14; i++) for (let j = 0; j < 9; j++) {
+            ctx.fillStyle = (i + j) % 2 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.03)';
+            ctx.fillRect(i * 80, j * 80, 80, 80);
         }
-        for (let i = 0; i < 700; i++) {
-            const x = between(0, 1200), y = between(60, 600);
+        for (let i = 0; i < 900; i++) {
+            const x = between(-M, S + M), y = between(0, S);
             ctx.strokeStyle = rnd() < 0.5 ? 'rgba(70,140,60,0.5)' : 'rgba(180,235,140,0.5)';
             ctx.lineWidth = 1.5;
             ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + between(-2, 2), y - between(4, 8)); ctx.stroke();
         }
-
-        // 울타리
-        ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.fillRect(0, 94, 1040, 4);
-        for (let x = 10; x < 1040; x += 28) {
-            ctx.fillStyle = '#fdfaf2'; ctx.fillRect(x, 68, 8, 26);
-            ctx.beginPath(); ctx.moveTo(x, 68); ctx.lineTo(x + 4, 62); ctx.lineTo(x + 8, 68); ctx.fill();
-        }
-        ctx.fillStyle = '#efe6d2'; ctx.fillRect(0, 74, 1040, 5); ctx.fillRect(0, 86, 1040, 5);
 
         // 길
         // 길이 여러 개여도 겹치는 곳이 자연스럽게 이어지도록 층마다 모든 길을 한 번에 그림
@@ -370,22 +624,27 @@ function bakeBackground(scene, paths, key) {
             ctx.fillStyle = '#5b3d26'; ctx.fillRect(x - 26, y, 4, 14); ctx.fillRect(x + 22, y, 4, 14);
             ctx.fillStyle = '#b0773f'; ctx.fillRect(x - 32, y - 4, 64, 7); ctx.fillRect(x - 32, y - 16, 64, 6);
         };
-        const flowerBed = (x, y, w) => {
-            ctx.fillStyle = '#7a5434'; ctx.fillRect(x, y, w, 22);
-            ctx.fillStyle = '#5e3f27'; ctx.fillRect(x, y + 18, w, 4);
-            for (let i = 0; i < w / 9; i++) {
-                ctx.fillStyle = ['#ff6b8b', '#ffd34d', '#ffffff', '#c98bff'][i % 4];
-                ctx.beginPath(); ctx.arc(x + 5 + i * 9, y + 6 + between(-2, 2), 4, 0, Math.PI * 2); ctx.fill();
-            }
-        };
-        // 장식 후보 중 길과 겹치지 않는 것만 그림 (맵마다 자동으로 골라짐)
-        [[60, 300, 1.1], [40, 500, 1], [1160, 420, 1.15], [1080, 505, 0.9]]
-            .forEach(([x, y, s]) => { if (!nearRoad(x, y - 40 * s, 80 * s)) tree(x, y, s); });
-        [[230, 470], [960, 300]].forEach(([x, y]) => { if (!nearRoad(x, y, 75)) bench(x, y); });
-        if (!nearRoad(1100, 261, 100)) flowerBed(1040, 250, 120);
+        // 마법소녀 칸: 반투명 돌판
+        const nearSlot = (x, y, r) => m.slots.some(([sx, sy]) => Math.abs(sx - x) < r && Math.abs(sy - y) < r);
+        for (const [x, y] of m.slots) {
+            ctx.fillStyle = 'rgba(0,0,0,0.12)';
+            ctx.beginPath(); ctx.roundRect(x - 33, y - 29, 66, 66, 12); ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.roundRect(x - 33, y - 33, 66, 66, 12); ctx.fill(); ctx.stroke();
+        }
 
-        for (let i = 0; i < 70; i++) {
-            const x = between(0, 1200), y = between(110, 600);
+        // 빈 풀밭 칸 중 길에서 떨어진 곳에 벚꽃나무·벤치를 몇 개 (맵마다 자동으로 골라짐)
+        const side = [];
+        for (let c = -4; c < 13; c++) if (c < 0 || c > 8) for (let r = (c + 9) % 2; r < 9; r += 2) side.push([c * 80 + 40, r * 80 + 40]);
+        const spots = m.grass.concat(side).filter(([x, y]) => !nearRoad(x, y, 70));
+        spots.forEach(([x, y], i) => {
+            if (i % 3 === 0) tree(x, y + 32, 0.62);
+            else if (i % 5 === 1) bench(x, y + 10);
+        });
+
+        for (let i = 0; i < 120; i++) {
+            const x = between(-M, S + M), y = between(0, S);
+            if (nearRoad(x, y, 44) || nearSlot(x, y, 38)) continue;
             ctx.fillStyle = ['#ffffff', '#ffe066', '#ff9ecb'][i % 3];
             for (let k = 0; k < 4; k++) {
                 ctx.beginPath(); ctx.arc(x + Math.cos(k * 1.57) * 2.5, y + Math.sin(k * 1.57) * 2.5, 2, 0, Math.PI * 2); ctx.fill();
@@ -393,10 +652,12 @@ function bakeBackground(scene, paths, key) {
             ctx.fillStyle = '#ffb300'; ctx.beginPath(); ctx.arc(x, y, 1.4, 0, Math.PI * 2); ctx.fill();
         }
 
-        const vig = ctx.createRadialGradient(600, 320, 300, 600, 320, 760);
+        const vig = ctx.createRadialGradient(S / 2, S / 2, S * 0.35, S / 2, S / 2, S * 0.75);
         vig.addColorStop(0, 'rgba(0,0,0,0)');
         vig.addColorStop(1, 'rgba(20,30,10,0.28)');
-        ctx.fillStyle = vig; ctx.fillRect(0, 0, 1200, 600);
+        ctx.fillStyle = vig; ctx.fillRect(-M, 0, S + 2 * M, S);
     });
-    return scene.add.image(0, 0, key).setOrigin(0).setDepth(0);
+    const tex = scene.textures.get(key);
+    if (!tex.has('map')) tex.add('map', 0, M, 0, S, S);
+    return scene.add.image(-M, 0, key, '__BASE').setOrigin(0).setDepth(0); // 'map' 프레임이 기본이 되므로 전체를 직접 지정
 }

@@ -30,27 +30,10 @@
             height: 100vh;
             height: 100dvh;
         }
-
-        #rotate {
-            display: none;
-            position: fixed;
-            left: 0;
-            right: 0;
-            bottom: 24px;
-            text-align: center;
-            color: #ffe680;
-            font-size: 18px;
-            pointer-events: none;
-        }
-
-        @media (orientation: portrait) {
-            #rotate { display: block; }
-        }
     </style>
 </head>
 <body>
     <div id="game-container"></div>
-    <div id="rotate">📱 폰을 가로로 돌리면 더 크게 보여요<br>(PC 브라우저로 플레이 권장)</div>
     <script src="/phaser.min.js"></script>
     <script src="/assets.js"></script>
     <script src="/sound.js"></script>

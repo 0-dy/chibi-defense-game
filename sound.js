@@ -41,7 +41,7 @@ const Sfx = (() => {
             const d = noiseBuf.getChannelData(0);
             for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
         }
-        if (ctx.state === 'suspended' && !document.hidden) ctx.resume();
+        if (ctx.state === 'suspended' && !document.hidden) ctx.resume().catch(() => {});
         if (music.wanted && !music.timer) {
             musicBus.gain.value = music.paused ? 0 : 0.5;
             startScheduler();
@@ -50,7 +50,7 @@ const Sfx = (() => {
     ['pointerdown', 'touchstart', 'keydown'].forEach(ev => window.addEventListener(ev, unlock, { passive: true }));
     document.addEventListener('visibilitychange', () => {
         if (!ctx) return;
-        if (document.hidden) ctx.suspend(); else ctx.resume();
+        (document.hidden ? ctx.suspend() : ctx.resume()).catch(() => {});
     });
 
     const ready = () => ctx && ctx.state === 'running' && level() > 0;
@@ -100,7 +100,12 @@ const Sfx = (() => {
             tone({ type: 'square', f: 1047, dur: 0.05, vol: 0.06 });
             tone({ type: 'square', f: 1319, dur: 0.05, vol: 0.06, at: 0.04 });
             tone({ type: 'square', f: 1568, dur: 0.08, vol: 0.06, at: 0.08 });
-        }
+        },
+        lightning() { noise({ dur: 0.12, vol: 0.12, filter: 'highpass', f: 2500, f2: 5000 }); tone({ type: 'sawtooth', f: 1200, f2: 300, dur: 0.1, vol: 0.05 }); },
+        poison() { tone({ type: 'sine', f: 300, f2: 520, dur: 0.12, vol: 0.1 }); tone({ type: 'sine', f: 620, dur: 0.06, vol: 0.05, at: 0.08 }); },
+        wind() { noise({ dur: 0.22, vol: 0.12, filter: 'bandpass', f: 900, f2: 300 }); },
+        time() { tone({ type: 'triangle', f: 1760, dur: 0.05, vol: 0.08 }); tone({ type: 'triangle', f: 1320, dur: 0.05, vol: 0.08, at: 0.09 }); },
+        angel() { tone({ type: 'sine', f: 1047, dur: 0.18, vol: 0.08 }); tone({ type: 'sine', f: 1568, dur: 0.18, vol: 0.06, at: 0.03 }); tone({ type: 'sine', f: 2093, dur: 0.2, vol: 0.05, at: 0.06 }); }
     };
 
     const api = {
