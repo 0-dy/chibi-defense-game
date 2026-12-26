@@ -40,11 +40,12 @@ const Sfx = (() => {
             noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
             const d = noiseBuf.getChannelData(0);
             for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+            loadTracks();
         }
         if (ctx.state === 'suspended' && !document.hidden) ctx.resume().catch(() => {});
-        if (music.wanted && !music.timer) {
+        if (music.wanted && !music.timer && !music.src) {
             musicBus.gain.value = music.paused ? 0 : 0.5;
-            startScheduler();
+            refreshMusic();
         }
     }
     ['pointerdown', 'touchstart', 'keydown'].forEach(ev => window.addEventListener(ev, unlock, { passive: true }));
@@ -218,13 +219,40 @@ const Sfx = (() => {
         }, 60);
     }
 
+    // ComfyUI(ACE-Step)로 만든 곡 파일 music/main.mp3·boss.mp3. 받아지면 코드 음악 대신 반복 재생, 없으면 코드 음악
+    const tracks = {};
+    function loadTracks() {
+        for (const name of ['main', 'boss']) {
+            fetch('music/' + name + '.mp3').then(r => (r.ok ? r.arrayBuffer() : null))
+                .then(b => b && ctx.decodeAudioData(b))
+                .then(buf => { if (buf) { tracks[name] = buf; if (music.wanted) refreshMusic(); } })
+                .catch(() => {});
+        }
+    }
+    function stopTrack() {
+        if (music.src) { try { music.src.stop(); } catch (e) {} music.src.disconnect(); music.src = null; music.srcName = null; }
+    }
+    function refreshMusic() {
+        const name = music.tempo >= 150 ? 'boss' : 'main';
+        if (!tracks[name]) { stopTrack(); startScheduler(); return; }
+        if (music.timer) { clearInterval(music.timer); music.timer = null; }
+        if (music.srcName === name) return;
+        stopTrack();
+        const src = ctx.createBufferSource();
+        src.buffer = tracks[name]; src.loop = true;
+        const g = ctx.createGain(); g.gain.value = 0.6; // 곡 파일은 코드 음악보다 커서 줄임
+        src.connect(g).connect(musicBus);
+        src.start();
+        music.src = src; music.srcName = name;
+    }
+
     api.playMusic = (tempo = 132) => {
         music.wanted = true;
         music.paused = false;
         if (music.tempo !== tempo) { music.tempo = tempo; music.step = 0; }
         if (ctx) {
             musicBus.gain.setTargetAtTime(0.5, ctx.currentTime, 0.1);
-            startScheduler();
+            refreshMusic();
         }
     };
     api.pauseMusic = (on) => {
@@ -235,6 +263,7 @@ const Sfx = (() => {
         music.wanted = false;
         music.step = 0;
         if (music.timer) { clearInterval(music.timer); music.timer = null; }
+        stopTrack();
         if (ctx) musicBus.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
     };
 

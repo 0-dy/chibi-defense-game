@@ -427,6 +427,8 @@ class GameScene extends Phaser.Scene {
         this.gameState = { gold: START_GOLD, health: 20, wave: 1, score: 0, toSpawn: -1, over: false };
         this.selectedTower = null;
         this.paused = false;
+        this.time.paused = false; // 일시정지 화면에서 맵 선택으로 나가면 시계·움직임이 멈춘 채 남아 있어서 풀어 줌
+        this.tweens.resumeAll();
         this.finished = false;
         this.result = null;
         this.speed = 1;
@@ -578,10 +580,11 @@ class GameScene extends Phaser.Scene {
             .setOrigin(0.5).setDepth(25);
         const w = this.gameState.wave;
         let left = prepSeconds(w);
+        const text = this.prepText;
         const tick = () => {
-            if (this.finished) return;
-            if (left === 0) { this.prepText.destroy(); return this.startWave(); }
-            this.prepText.setText(`⏳ 웨이브 ${w} 준비 ${left}초` + (this.blind ? '  ·  🙈 사거리 숨김!' : ''));
+            if (this.finished || !text.scene) return; // 판을 나갔다 오면 예전 판 글씨가 지워져 있음 (그대로 쓰면 게임이 멈춤)
+            if (left === 0) { text.destroy(); return this.startWave(); }
+            text.setText(`⏳ 웨이브 ${w} 준비 ${left}초` + (this.blind ? '  ·  🙈 사거리 숨김!' : ''));
             left--;
             this.time.delayedCall(1000, tick);
         };
@@ -612,7 +615,13 @@ class GameScene extends Phaser.Scene {
             alpha: { start: 0.9, end: 0 }, tint: 0xffffff, gravityY: -60, emitting: false, maxParticles: 200
         }).setDepth(10);
 
-        this.fxEmitters = [this.petals, this.trailFx, this.burstFx, this.puffFx];
+        // 별빛 마법소녀에게 공격 속도를 받는 마법소녀 주변에 올라가는 금빛 별빛
+        this.buffFx = this.add.particles(0, 0, 'spark', {
+            lifespan: 900, speedY: { min: -70, max: -35 }, speedX: { min: -15, max: 15 }, scale: { start: 0.55, end: 0 },
+            alpha: { start: 1, end: 0 }, tint: [0xfff3a0, 0xffd6f4, 0xffffff], blendMode: 'ADD', emitting: false, maxParticles: 200
+        }).setDepth(9);
+
+        this.fxEmitters = [this.petals, this.trailFx, this.burstFx, this.puffFx, this.buffFx];
     }
 
     burst(x, y, color, count) {
@@ -1295,16 +1304,21 @@ class GameScene extends Phaser.Scene {
             if (!s.type.support) continue;
             const r2 = s.range * s.range;
             for (const t of this.towers) if (t !== s && (t.x - s.x) ** 2 + (t.y - s.y) ** 2 <= r2) t.buffMul = Math.min(t.buffMul, s.buff);
-            if (vt - s.lastFired > 1500) {
-                s.lastFired = vt;
+            if (vt - (s.pulseAt || 0) > 1500) {
+                s.pulseAt = vt;
                 s.ring.setAlpha(0.9).setRotation(0);
                 this.tweens.add({ targets: s.ring, alpha: 0, rotation: 1.2, duration: 600 });
                 this.burst(s.x, s.y - 30, s.type.color, 5);
             }
         }
 
+        if (vt - (this.buffSparkAt || 0) > 350) { // 공격 속도를 받는 중인 마법소녀 표시
+            this.buffSparkAt = vt;
+            for (const t of this.towers) if (t.buffMul < 1) this.buffFx.explode(1, t.x + Phaser.Math.Between(-20, 20), t.y + Phaser.Math.Between(-55, 10));
+        }
+
         for (const t of this.towers) {
-            if (t.type.support || vt - t.lastFired < t.rate * t.buffMul) continue;
+            if (!t.dmg || vt - t.lastFired < t.rate * t.buffMul) continue;
             // 이미 죽을 만큼 공격이 날아가는 적은 건너뛰고, 학교에 가장 가까운 적을 노림
             let target = null, fallback = null;
             const r2 = t.range * t.range;
@@ -1540,7 +1554,7 @@ class Hud extends Phaser.Scene {
         fitText(this.infoName.setText(tt.name), this.infoW);
         this.infoName.setColor(GRADES[tt.grade].color);
         this.infoStats.setText(`${'★'.repeat(tt.grade + 1)} ` + (tt.support
-            ? `공격 안 함 · 사거리 ${range} 안 마법소녀 공격 속도 +${Math.round((1 / t.buff - 1) * 100)}%`
+            ? `공격 ${num(t.dmg)} · 사거리 ${range} 안 마법소녀 공격 속도 +${Math.round((1 / t.buff - 1) * 100)}% (✨ 별빛 표시)`
             : `공격 ${num(t.dmg)}${g.upLv[upGroup(tt.grade)] ? ` (강화 Lv.${g.upLv[upGroup(tt.grade)]})` : ''} · ${num(1000 / t.rate)}회/초 · 사거리 ${range}` +
               (tt.splash ? ' · 범위 공격' : '') + (tt.slow ? ` · ${t.multi}마리 감속` : '') +
               (t.chain ? ` · ${t.chain}마리 연쇄` : '') + (tt.poison ? ' · 독' : '') +
