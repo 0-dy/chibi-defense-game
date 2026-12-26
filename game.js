@@ -105,6 +105,8 @@ const screenSize = (port) => {
 // 맵(필드)에서 화면에 보여줄 부분 (맵 좌표). 필드 카메라가 이 부분을 필드 칸에 맞춰 키우거나 줄임
 const FIELD_VIEW = { x: 0, y: 0, w: 720, h: 720 };
 // 좀비까지 거리의 제곱: 발끝(e.y)이 아니라 눈에 보이는 몸 가운데로 잼 (원 안에 몸이 보이면 공격)
+// AI 좀비 그림이 가늘어서 옆으로 살짝 넓혀 통통하게 보이게 함
+const ZOMBIE_WIDE = 1.25;
 const distSq = (x, y, e) => (x - e.x) ** 2 + (y - (e.y - e.displayHeight * 0.3)) ** 2;
 function layout(scene) {
     const W = scene.scale.width, H = scene.scale.height, port = H > W;
@@ -724,7 +726,7 @@ class GameScene extends Phaser.Scene {
         const t = ENEMY_TYPES[typeKey];
         const w = this.gameState.wave;
         const start = route.curve.getStartPoint();
-        const enemy = this.add.image(start.x, start.y, 'enemy_' + typeKey).setScale(t.scale).setOrigin(0.5, 0.8).setDepth(5);
+        const enemy = this.add.image(start.x, start.y, 'enemy_' + typeKey).setScale(t.scale * ZOMBIE_WIDE, t.scale).setOrigin(0.5, 0.8).setDepth(5);
         this.tweens.add({ targets: enemy, alpha: { from: 0, to: 1 }, duration: 250 }); // 넓은 화면에선 등장 지점이 보여서 스르륵 나타나게
         enemy.route = route;
         enemy.toGo = route.length;
@@ -1278,7 +1280,7 @@ class GameScene extends Phaser.Scene {
             e.setDepth(5 + p.y / 1000);
             if (e.squash > 0) {
                 e.squash = Math.max(0, e.squash - dt * 8);
-                e.setScale(e.baseScale * (1 + e.squash * 0.15), e.baseScale * (1 - e.squash * 0.12));
+                e.setScale(e.baseScale * ZOMBIE_WIDE * (1 + e.squash * 0.15), e.baseScale * (1 - e.squash * 0.12));
             }
             if (vt < e.flashUntil) e.setTint(0xff6666);
             else if (stunned) e.setTint(0xc8b8ff);
