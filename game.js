@@ -849,6 +849,7 @@ class GameScene extends Phaser.Scene {
         const tower = this.add.image(x, y, 'tower_' + type.key).setScale(0.42).setDepth(depth);
         const weapon = this.add.image(x + 13, y + 19, 'weapon_' + type.weapon).setOrigin(0.5, 0.8).setScale(0.42)
             .setRotation(0.35).setDepth(depth + 0.0005);
+        if (this.textures.exists('atk_' + type.key)) weapon.setVisible(false); // 동작 그림이 있는 마법소녀는 손으로 공격
         const g = GRADES[type.grade];
         tower.gradeText = this.add.text(x, y + 37, '★'.repeat(type.grade + 1), { fontSize: '14px', color: g.color, fontStyle: 'bold', stroke: '#2b1f4a', strokeThickness: 4 })
             .setOrigin(0.5).setDepth(depth + 0.001);
@@ -1082,7 +1083,6 @@ class GameScene extends Phaser.Scene {
         const dir = target.x < t.x ? -1 : 1;
         if (dir !== t.dir) {
             t.dir = dir;
-            t.setFlipX(dir < 0);
             wpn.setFlipX(dir < 0);
             wpn.x = t.x + 13 * dir;
         }
@@ -1105,6 +1105,22 @@ class GameScene extends Phaser.Scene {
             ]
         });
         this.tweens.add({ targets: t, rotation: 0.1 * dir, duration: 90, delay: 90, yoyo: true, ease: 'Sine.Out' });
+        t.setFlipX(dir > 0); // 그림이 왼쪽을 가리켜서 오른쪽 적이면 뒤집음
+        this.playAttackAnim(t);
+    }
+
+    // Wan 2.2로 만든 공격 동작(팔 뻗기)을 앞으로 재생했다가 거꾸로 되돌림
+    playAttackAnim(t) {
+        const key = 'atk_' + t.type.key;
+        if (!this.textures.exists(key)) return;
+        if (t.anim) t.anim.stop();
+        const last = this.textures.get(key).frameTotal - 2; // __BASE 프레임 빼고 마지막 번호
+        t.setTexture(key, 0);
+        t.anim = this.tweens.addCounter({
+            from: 0, to: last, duration: 160, yoyo: true, hold: 140, ease: 'Sine.Out',
+            onUpdate: (tw) => { if (t.active) t.setFrame(Math.round(tw.getValue())); },
+            onComplete: () => { t.anim = null; if (t.active) t.setTexture('tower_' + t.type.key); }
+        });
     }
 
     release(t, target, from, to) {
@@ -1502,7 +1518,6 @@ class Hud extends Phaser.Scene {
         const top = P.y + 180, left = P.x + 20, bh = 200;
         this.add.image(cx, top + bh / 2, panelTexture(this, bw, bh, 0x3f3170)).setDepth(21);
         this.infoIcon = this.add.image(left + 52, top + 62, 'tower_' + TOWER_TYPES[0].key).setScale(0.5).setDepth(22);
-        this.infoWpn = this.add.image(left + 66, top + 84, 'weapon_' + TOWER_TYPES[0].weapon).setScale(0.46).setOrigin(0.5, 0.8).setRotation(0.35).setDepth(22.1);
         this.infoName = this.add.text(left + 110, top + 30, '', { fontSize: '22px', color: '#fff', fontStyle: 'bold' }).setOrigin(0, 0.5).setDepth(22);
         this.infoStats = this.add.text(left + 110, top + 50, '', { fontSize: '17px', color: '#ffe680', wordWrap: { width: bw - 120 }, lineSpacing: 4 })
             .setOrigin(0, 0).setDepth(22); // 위에서 아래로 늘어나게 (줄이 많아져도 이름과 안 겹침)
@@ -1538,7 +1553,7 @@ class Hud extends Phaser.Scene {
     // 고른 마법소녀 정보·합성/판매 버튼 다시 그리기
     refreshInfo() {
         const g = this.g, t = g.selectedTower;
-        const parts = [this.infoIcon, this.infoWpn, ...this.mergeBtn, ...this.rerollBtn, ...this.sellBtn];
+        const parts = [this.infoIcon, ...this.mergeBtn, ...this.rerollBtn, ...this.sellBtn];
         parts.forEach(o => o.setVisible(!!t));
         this.summonBtn.forEach(o => o.setAlpha(g.gameState.gold >= SUMMON_COST ? 1 : 0.45));
         if (!t) {
@@ -1550,7 +1565,6 @@ class Hud extends Phaser.Scene {
         const tt = t.type, num = (v) => (Math.round(v * 10) / 10).toString();
         const range = g.blind && !g.spinning ? '?' : t.range; // 사거리 숨김 룰렛이면 숫자도 숨김 (도는 중엔 결과 안 들키게)
         this.infoIcon.setTexture('tower_' + tt.key);
-        this.infoWpn.setTexture('weapon_' + tt.weapon);
         fitText(this.infoName.setText(tt.name), this.infoW);
         this.infoName.setColor(GRADES[tt.grade].color);
         this.infoStats.setText(`${'★'.repeat(tt.grade + 1)} ` + (tt.support

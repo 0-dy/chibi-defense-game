@@ -401,6 +401,8 @@ const SCHOOL_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 200
 
 // AI(ComfyUI)로 다시 그린 마법소녀 키 목록. 여기에 넣으면 코드 그림 대신 art/girls/키.png를 씀
 const AI_GIRLS = TOWER_TYPES.map(t => t.key); // 24명 모두
+// Wan 2.2 영상에서 뽑은 공격 동작: art/anim/키_attack.webp (240x222 프레임 8장, 가로 한 줄). 그림은 화면 왼쪽을 가리킴
+const AI_ANIMS = AI_GIRLS;
 const AI_ZOMBIES = ['walker', 'runner', 'tank', 'swimmer', 'broadcaster', 'nurse', 'boss', 'pe', 'principal']; // art/zombies/키.png (144x168)
 const AI_PROPS = ['dirt', 'tree', 'bench', 'bush', 'school', 'menubg']; // art/props/이름.png: grass·dirt(바닥 무늬), tree·bench·bush(소품), school(학교), menubg(메뉴 배경)
 function preloadAssets(scene) {
@@ -419,6 +421,7 @@ function preloadAssets(scene) {
     for (const t of TOWER_TYPES) if (!AI_GIRLS.includes(t.key)) art['tower_' + t.key] = chibiGirlSvg(t.art);
     // ComfyUI로 그린 그림(art/girls/키.png, 168x222)이 있는 마법소녀는 그 파일을 씀
     for (const k of AI_GIRLS) if (!scene.textures.exists('tower_' + k)) scene.load.image('tower_' + k, 'art/girls/' + k + '.png');
+    for (const k of AI_ANIMS) if (!scene.textures.exists('atk_' + k)) scene.load.spritesheet('atk_' + k, 'art/anim/' + k + '_attack.webp', { frameWidth: 240, frameHeight: 222 });
     for (const k of AI_ZOMBIES) if (!scene.textures.exists('enemy_' + k)) scene.load.image('enemy_' + k, 'art/zombies/' + k + '.png');
     for (const k of AI_PROPS) { const key = k === 'school' ? 'school' : 'prop_' + k; if (!scene.textures.exists(key)) scene.load.image(key, 'art/props/' + k + '.png'); }
     Object.assign(art, WEAPON_SVG);
