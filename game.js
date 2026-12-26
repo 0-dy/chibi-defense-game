@@ -159,8 +159,42 @@ const Save = {
 };
 Save.load();
 
+// 색을 밝게/어둡게 (k>0 밝게)
+const shade = (c, k) => { const f = (v) => Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)); return (f(c >> 16) << 16) | (f((c >> 8) & 255) << 8) | f(c & 255); };
+const css = (c, a = 1) => `rgba(${c >> 16},${(c >> 8) & 255},${c & 255},${a})`;
+// 반짝이는 둥근 버튼 그림: 위는 밝고 아래는 어두운 색, 위쪽 광택, 아래 그림자 테두리
+function btnTexture(scene, w, h, color) {
+    w = Math.round(w); h = Math.round(h);
+    const key = `btn_${w}_${h}_${color}`;
+    canvasTexture(scene, key, w, h, (ctx) => {
+        const r = Math.min(16, h / 2.6), d = Math.max(3, Math.round(h * 0.09)); // d: 아래 두께(입체감)
+        ctx.fillStyle = css(shade(color, -0.5)); ctx.beginPath(); ctx.roundRect(1, 1, w - 2, h - 2, r); ctx.fill();
+        const g = ctx.createLinearGradient(0, 0, 0, h - d);
+        g.addColorStop(0, css(shade(color, 0.3))); g.addColorStop(1, css(shade(color, -0.1)));
+        ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(1, 1, w - 2, h - 2 - d, r); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.beginPath(); ctx.roundRect(6, 4, w - 12, (h - d) * 0.4, r * 0.8); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(2, 2, w - 4, h - 4, r); ctx.stroke();
+    });
+    return key;
+}
+// 둥근 판(조작 칸·정보 상자·창): 은은한 위아래 색 차이 + 금빛 테두리
+function panelTexture(scene, w, h, color, border = 0xe9c46a, r = 18) {
+    w = Math.round(w); h = Math.round(h);
+    const key = `panel_${w}_${h}_${color}_${border}_${r}`;
+    canvasTexture(scene, key, w, h, (ctx) => {
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, css(shade(color, 0.12))); g.addColorStop(1, css(shade(color, -0.18)));
+        ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(2, 2, w - 4, h - 4, r); ctx.fill();
+        if (border !== null) {
+            ctx.strokeStyle = css(border, 0.9); ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(2.5, 2.5, w - 5, h - 5, r); ctx.stroke();
+            ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(7, 7, w - 14, h - 14, Math.max(4, r - 5)); ctx.stroke();
+        }
+    });
+    return key;
+}
+
 function makeButton(scene, x, y, w, h, label, color, onClick, depth = 60, silent = false) {
-    const bg = scene.add.rectangle(x, y, w, h, color).setStrokeStyle(3, 0xffffff, 0.6).setDepth(depth);
+    const bg = scene.add.image(x, y, btnTexture(scene, w, h, color)).setDepth(depth);
     const tx = scene.add.text(x, y, label, { fontSize: '28px', color: '#fff', fontStyle: 'bold', stroke: '#000', strokeThickness: 3 })
         .setOrigin(0.5).setDepth(depth + 1);
     bg.setInteractive({ useHandCursor: true });
@@ -182,7 +216,7 @@ function fitText(t, w) {
 // 소리 켜기/끄기 버튼 (설정은 폰에 저장됨)
 function makeSoundButton(scene, x, y, depth, w = 90) {
     const label = () => (Sfx.muted || Sfx.volume === 0 ? '🔇' : '🔊');
-    const bg = scene.add.rectangle(x, y, w, 46, 0x4a3b78).setStrokeStyle(2, 0x8a76c8).setDepth(depth);
+    const bg = scene.add.image(x, y, btnTexture(scene, w, 46, 0x4a3b78)).setDepth(depth);
     const tx = scene.add.text(x, y, label(), { fontSize: '24px', color: '#fff' }).setOrigin(0.5).setDepth(depth + 1);
     return {
         bg, tx,
@@ -232,8 +266,9 @@ class MenuScene extends Phaser.Scene {
         const { W, H, port } = layout(this);
         onRelayout(this, () => this.scene.restart());
         MAP_PX.forEach((m, i) => { if (!this.textures.exists('bg' + i)) bakeBackground(this, m, 'bg' + i).destroy(); });
-        this.add.image(W / 2, H / 2, 'bg0', 'map').setScale(Math.max(W, H) / 720);
-        this.add.rectangle(W / 2, H / 2, W, H, 0x1b1430, 0.55);
+        if (this.textures.exists('prop_menubg')) { const mb = this.add.image(W / 2, H / 2, 'prop_menubg'); mb.setScale(Math.max(W / mb.width, H / mb.height)); } // AI 메뉴 배경 그림
+        else this.add.image(W / 2, H / 2, 'bg0', 'map').setScale(Math.max(W, H) / 720);
+        this.add.rectangle(W / 2, H / 2, W, H, 0x1b1430, this.textures.exists('prop_menubg') ? 0.35 : 0.55);
         this.add.particles(0, 0, 'petal', {
             x: { min: -50, max: W - 50 }, y: -10, lifespan: 9000 * H / 600,
             speedX: { min: 20, max: 50 }, speedY: { min: 35, max: 60 },
@@ -252,7 +287,7 @@ class MenuScene extends Phaser.Scene {
             const x = gx + (i % cols) * cw, y = gy + Math.floor(i / cols) * ch;
             const locked = i >= save.unlocked;
             const cleared = save.cleared.includes(i);
-            const bg = this.add.rectangle(x, y, cw - 20, ch - 20, locked ? 0x3a3446 : 0x4a3b78).setStrokeStyle(4, cleared ? 0xffd93b : 0x8a76c8);
+            const bg = this.add.image(x, y, panelTexture(this, cw - 20, ch - 20, locked ? 0x3a3446 : 0x4a3b78, cleared ? 0xffd93b : locked ? 0x6a6080 : 0xb9a8e8, 20));
             if (!locked) this.add.image(x - cw / 2 + 80, y, 'bg' + i, 'map').setScale(110 / 720);
             const tx = locked ? x : x + 50;
             this.add.text(tx, y - 40, locked ? '🔒' : `맵 ${i + 1}`, { fontSize: '22px', color: '#b9a8e8' }).setOrigin(0.5);
@@ -959,7 +994,7 @@ class GameScene extends Phaser.Scene {
         const mates = this.mergeMates(t);
         if (mates.length >= MERGE_COUNT - 1) {
             this.rangeGfx.lineStyle(4, 0xff7ab0, 0.95);
-            mates.forEach(o => this.rangeGfx.strokeRoundedRect(o.slot.x - 34, o.slot.y - 34, 68, 68, 12));
+            mates.forEach(o => this.rangeGfx.strokeEllipse(o.slot.x, o.slot.y + 30, 80, 36)); // 발밑 받침을 분홍으로
         }
         if (this.blind) return;
         this.rangeGfx.fillStyle(t.type.color, 0.12).fillCircle(t.x, t.y, t.range);
@@ -1001,7 +1036,7 @@ class GameScene extends Phaser.Scene {
         this.slotGfx.clear();
         if (!target || target === this.dragFrom) return this.showGuide();
         const other = target.tower;
-        this.slotGfx.lineStyle(4, 0xffffff, 0.95).strokeRoundedRect(target.x - 35, target.y - 35, 70, 70, 12);
+        this.slotGfx.lineStyle(4, 0xffffff, 0.95).strokeEllipse(target.x, target.y + 30, 82, 38);
         this.setGuide(other ? '자리 바꾸기 (손을 떼세요)' : '여기로 옮기기 (손을 떼세요)');
     }
 
@@ -1349,7 +1384,8 @@ class Hud extends Phaser.Scene {
         this.events.once('shutdown', () => { if (g.hud === this) g.hud = null; });
 
         // 위쪽 바: 골드·체력·웨이브·점수 + 소리·배속·일시정지 버튼
-        this.add.rectangle(0, 0, L.W, L.top, 0x222222).setOrigin(0);
+        this.add.image(0, 0, panelTexture(this, L.W, L.top, 0x2a1d45, null, 0)).setOrigin(0);
+        this.add.rectangle(0, L.top - 3, L.W, 3, 0xe9c46a, 0.85).setOrigin(0);
         const ty = L.top / 2;
         const style = (color) => ({ fontSize: L.port ? '22px' : '26px', color, fontStyle: 'bold' });
         const xs = L.port ? [12, 132, 222, 398] : [24, 220, 380, 620];
@@ -1361,7 +1397,7 @@ class Hud extends Phaser.Scene {
         const bw = L.port ? 64 : 90, gap = 8;
         const bx = (i) => L.W - gap - bw / 2 - i * (bw + gap); // 오른쪽부터 0: 일시정지, 1: 배속, 2: 소리
         const btn = (i, label, onDown) => {
-            const bg = this.add.rectangle(bx(i), ty, bw, 46, 0x4a3b78).setStrokeStyle(2, 0x8a76c8).setDepth(21);
+            const bg = this.add.image(bx(i), ty, btnTexture(this, bw, 46, 0x4a3b78)).setDepth(21);
             const tx = this.add.text(bx(i), ty, label, { fontSize: L.port ? '20px' : '24px', color: '#fff', fontStyle: 'bold' }).setOrigin(0.5).setDepth(22);
             bg.setInteractive({ useHandCursor: true }).on('pointerdown', onDown);
             return { bg, tx };
@@ -1393,7 +1429,7 @@ class Hud extends Phaser.Scene {
 
         // 조작 칸 (세로: 맵 아래, 가로: 맵 오른쪽): 안내 · 소환 버튼 · 고른 마법소녀 정보(합성·판매)
         const P = L.panel;
-        this.add.rectangle(P.x, P.y, P.w, P.h, 0x2b2140).setOrigin(0);
+        this.add.image(P.x, P.y, panelTexture(this, P.w, P.h, 0x2b2148, null, 0)).setOrigin(0);
         this.guideText = this.add.text(P.x + P.w / 2, P.y + 26, '',
             { fontSize: '19px', color: '#FFFFFF', backgroundColor: '#000000aa', padding: { x: 10, y: 4 }, align: 'center', wordWrap: { width: P.w - 24 } })
             .setOrigin(0.5).setDepth(21);
@@ -1448,7 +1484,7 @@ class Hud extends Phaser.Scene {
 
         // 고른 마법소녀 정보 상자
         const top = P.y + 180, left = P.x + 20, bh = 200;
-        this.add.rectangle(cx, top + bh / 2, bw, bh, 0x3d3060).setStrokeStyle(3, 0x5a4a85).setDepth(21);
+        this.add.image(cx, top + bh / 2, panelTexture(this, bw, bh, 0x3f3170)).setDepth(21);
         this.infoIcon = this.add.image(left + 52, top + 62, 'tower_' + TOWER_TYPES[0].key).setScale(0.5).setDepth(22);
         this.infoWpn = this.add.image(left + 66, top + 84, 'weapon_' + TOWER_TYPES[0].weapon).setScale(0.46).setOrigin(0.5, 0.8).setRotation(0.35).setDepth(22.1);
         this.infoName = this.add.text(left + 110, top + 30, '', { fontSize: '22px', color: '#fff', fontStyle: 'bold' }).setOrigin(0, 0.5).setDepth(22);
@@ -1581,7 +1617,7 @@ class Hud extends Phaser.Scene {
         this.closeModal();
         const L = this.L, m = this.modal = this.add.container(0, 0).setDepth(45);
         m.add(this.add.rectangle(L.W / 2, L.H / 2, L.W, L.H, 0x000000, 0.35).setInteractive().on('pointerup', () => this.closeModal()));
-        m.add(this.add.rectangle(cx, cy, w, h, 0x2b2140).setStrokeStyle(4, 0x8a76c8).setInteractive());
+        m.add(this.add.image(cx, cy, panelTexture(this, w, h, 0x2f2452)).setInteractive());
         return m;
     }
 
@@ -1647,7 +1683,7 @@ class Hud extends Phaser.Scene {
         this.pauseBtn.tx.setText(g.paused ? '▶' : 'II');
         this.speedBtn.tx.setText(!Save.data.speedUnlocked ? '🔒 2x' : g.speed === 1 ? '▶ 1x' : '⏩ 2x').setAlpha(Save.data.speedUnlocked ? 1 : 0.5);
         fitText(this.speedBtn.tx, this.speedBtn.bg.width - 10);
-        this.speedBtn.bg.setFillStyle(g.speed === 1 ? 0x4a3b78 : 0xc2456b);
+        this.speedBtn.bg.setTexture(btnTexture(this, this.speedBtn.bg.width, 46, g.speed === 1 ? 0x4a3b78 : 0xc2456b));
         this.soundBtn.refresh();
     }
 

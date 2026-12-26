@@ -399,6 +399,10 @@ const SCHOOL_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 200
   <text x="80" y="122" font-size="12" font-weight="bold" text-anchor="middle" fill="#fff" font-family="sans-serif">학원</text>
 </svg>`;
 
+// AI(ComfyUI)로 다시 그린 마법소녀 키 목록. 여기에 넣으면 코드 그림 대신 art/girls/키.png를 씀
+const AI_GIRLS = TOWER_TYPES.map(t => t.key); // 24명 모두
+const AI_ZOMBIES = ['walker', 'runner', 'tank', 'swimmer', 'broadcaster', 'nurse', 'boss', 'pe', 'principal']; // art/zombies/키.png (144x168)
+const AI_PROPS = ['dirt', 'tree', 'bench', 'bush', 'school', 'menubg']; // art/props/이름.png: grass·dirt(바닥 무늬), tree·bench·bush(소품), school(학교), menubg(메뉴 배경)
 function preloadAssets(scene) {
     const art = {
         school: SCHOOL_SVG,
@@ -412,9 +416,14 @@ function preloadAssets(scene) {
         shot_time: shotSvg('#eaf4ff', '#3a6fd6'),
         shot_holy: shotSvg('#ffffff', '#f5c542')
     };
-    for (const t of TOWER_TYPES) art['tower_' + t.key] = chibiGirlSvg(t.art);
+    for (const t of TOWER_TYPES) if (!AI_GIRLS.includes(t.key)) art['tower_' + t.key] = chibiGirlSvg(t.art);
+    // ComfyUI로 그린 그림(art/girls/키.png, 168x222)이 있는 마법소녀는 그 파일을 씀
+    for (const k of AI_GIRLS) if (!scene.textures.exists('tower_' + k)) scene.load.image('tower_' + k, 'art/girls/' + k + '.png');
+    for (const k of AI_ZOMBIES) if (!scene.textures.exists('enemy_' + k)) scene.load.image('enemy_' + k, 'art/zombies/' + k + '.png');
+    for (const k of AI_PROPS) { const key = k === 'school' ? 'school' : 'prop_' + k; if (!scene.textures.exists(key)) scene.load.image(key, 'art/props/' + k + '.png'); }
     Object.assign(art, WEAPON_SVG);
-    for (const [k, e] of Object.entries(ENEMY_TYPES)) art['enemy_' + k] = zombieSvg(e.art);
+    for (const [k, e] of Object.entries(ENEMY_TYPES)) if (!AI_ZOMBIES.includes(k)) art['enemy_' + k] = zombieSvg(e.art);
+    if (AI_PROPS.includes('school')) delete art.school;
 
     for (const [key, svg] of Object.entries(art)) {
         if (scene.textures.exists(key)) continue;
@@ -554,8 +563,22 @@ function bakeBackground(scene, m, key) {
         const t = Math.max(0, Math.min(1, ((x - x1) * (x2 - x1) + (y - y1) * (y2 - y1)) / len2));
         return Math.hypot(x - (x1 + t * (x2 - x1)), y - (y1 + t * (y2 - y1))) < r;
     }));
+    // AI(ComfyUI)로 그린 바닥·소품 그림이 있으면 그걸 씀 (없으면 아래 코드 그림)
+    const img = (k) => (scene.textures.exists(k) ? scene.textures.get(k).getSourceImage() : null);
+    const grassImg = img('prop_grass'), dirtImg = img('prop_dirt'), treeImg = img('prop_tree'), benchImg = img('prop_bench'), bushImg = img('prop_bush');
+    // 이음매가 안 보이게 그림을 좌우·상하로 뒤집어 붙인 반복 무늬
+    const mirrorTile = (im, size) => {
+        const c = document.createElement('canvas'); c.width = c.height = size * 2;
+        const x = c.getContext('2d');
+        for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+            x.save(); x.translate(i * size * 2, j * size * 2); x.scale(i ? -1 : 1, j ? -1 : 1); x.drawImage(im, 0, 0, size, size); x.restore();
+        }
+        return c;
+    };
     canvasTexture(scene, key, S + 2 * M, S, (ctx) => {
         ctx.translate(M, 0);
+        // 소품 그림: 밑동 가운데가 (x, y), 가로 폭 w
+        const sprite = (im, x, y, w) => { const h = w * im.height / im.width; ctx.drawImage(im, x - w / 2, y - h, w, h); };
         let seed = 7;
         const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
         const between = (a, b) => a + rnd() * (b - a);
@@ -564,6 +587,7 @@ function bakeBackground(scene, m, key) {
         grass.addColorStop(0, '#9edb7c');
         grass.addColorStop(1, '#6fb556');
         ctx.fillStyle = grass; ctx.fillRect(-M, 0, S + 2 * M, S);
+        if (grassImg) { ctx.globalAlpha = 0.3; ctx.fillStyle = ctx.createPattern(mirrorTile(grassImg, 240), 'repeat'); ctx.fillRect(-M, 0, S + 2 * M, S); ctx.globalAlpha = 1; } // 원래 밝은 잔디색 위에 무늬만 살짝
 
         // 잔디 체크무늬 (한 칸 80)
         for (let i = -5; i < 14; i++) for (let j = 0; j < 9; j++) {
@@ -587,8 +611,8 @@ function bakeBackground(scene, m, key) {
         };
         ctx.save(); ctx.translate(0, 5); stroke(76, 'rgba(0,0,0,0.15)'); ctx.restore();
         stroke(76, '#9a7448');
-        stroke(64, '#e3c796');
-        stroke(40, '#ead3a8');
+        stroke(64, dirtImg ? ctx.createPattern(mirrorTile(dirtImg, 160), 'repeat') : '#e3c796');
+        if (!dirtImg) stroke(40, '#ead3a8');
         for (const points of paths) for (let i = 1; i < points.length; i++) {
             const [x1, y1] = points[i - 1], [x2, y2] = points[i];
             const len = Math.hypot(x2 - x1, y2 - y1);
@@ -602,6 +626,7 @@ function bakeBackground(scene, m, key) {
         }
 
         const tree = (x, y, s) => {
+            if (treeImg) return sprite(treeImg, x, y + 6, 115 * s);
             ctx.fillStyle = 'rgba(0,0,0,0.18)';
             ctx.beginPath(); ctx.ellipse(x, y + 4, 34 * s, 10 * s, 0, 0, Math.PI * 2); ctx.fill();
             ctx.fillStyle = '#7a5032'; ctx.fillRect(x - 5 * s, y - 34 * s, 10 * s, 36 * s);
@@ -620,17 +645,29 @@ function bakeBackground(scene, m, key) {
             }
         };
         const bench = (x, y) => {
+            if (benchImg) return sprite(benchImg, x, y + 16, 66);
             ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.fillRect(x - 30, y + 10, 64, 6);
             ctx.fillStyle = '#5b3d26'; ctx.fillRect(x - 26, y, 4, 14); ctx.fillRect(x + 22, y, 4, 14);
             ctx.fillStyle = '#b0773f'; ctx.fillRect(x - 32, y - 4, 64, 7); ctx.fillRect(x - 32, y - 16, 64, 6);
         };
         // 마법소녀 칸: 반투명 돌판
         const nearSlot = (x, y, r) => m.slots.some(([sx, sy]) => Math.abs(sx - x) < r && Math.abs(sy - y) < r);
+        // 마법소녀 칸: 발밑에 둥근 마법진 받침 (키 큰 캐릭터가 위에 서 있는 모양)
         for (const [x, y] of m.slots) {
-            ctx.fillStyle = 'rgba(0,0,0,0.12)';
-            ctx.beginPath(); ctx.roundRect(x - 33, y - 29, 66, 66, 12); ctx.fill();
-            ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 2;
-            ctx.beginPath(); ctx.roundRect(x - 33, y - 33, 66, 66, 12); ctx.fill(); ctx.stroke();
+            const cy = y + 30;
+            ctx.fillStyle = 'rgba(30,20,60,0.22)';
+            ctx.beginPath(); ctx.ellipse(x, cy + 3, 36, 16, 0, 0, Math.PI * 2); ctx.fill();
+            const g = ctx.createRadialGradient(x, cy, 4, x, cy, 36);
+            g.addColorStop(0, 'rgba(255,255,255,0.55)'); g.addColorStop(1, 'rgba(200,190,255,0.25)');
+            ctx.fillStyle = g; ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.ellipse(x, cy, 36, 16, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.strokeStyle = 'rgba(255,236,160,0.8)'; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.ellipse(x, cy, 26, 11, 0, 0, Math.PI * 2); ctx.stroke();
+            for (let k = 0; k < 8; k++) { // 마법진 점
+                const a = k * Math.PI / 4;
+                ctx.fillStyle = 'rgba(255,236,160,0.9)';
+                ctx.beginPath(); ctx.arc(x + Math.cos(a) * 31, cy + Math.sin(a) * 13.5, 1.6, 0, Math.PI * 2); ctx.fill();
+            }
         }
 
         // 빈 풀밭 칸 중 길에서 떨어진 곳에 벚꽃나무·벤치를 몇 개 (맵마다 자동으로 골라짐)
@@ -640,6 +677,7 @@ function bakeBackground(scene, m, key) {
         spots.forEach(([x, y], i) => {
             if (i % 3 === 0) tree(x, y + 32, 0.62);
             else if (i % 5 === 1) bench(x, y + 10);
+            else if (bushImg && i % 3 === 1) sprite(bushImg, x + 8, y + 30, 52);
         });
 
         for (let i = 0; i < 120; i++) {
